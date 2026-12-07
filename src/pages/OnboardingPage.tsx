@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowLeft, Check, Target, Clock, BookOpen, Zap, Brain, Code, Globe, Shield, BarChart3, Palette, Smartphone, Terminal, Cloud, Cpu, Gamepad2, Link2 } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Check, Target, BookOpen } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { skillCategories, getSkillCategory } from '../data/skillCategories';
 import { Button } from '../components/ui/Button';
-import { Card, CardContent } from '../components/ui/Card';
-import { Input, Checkbox, RadioGroup } from '../components/ui/Input';
-import { cn, formatDuration } from '../utils/helpers';
+import { Card } from '../components/ui/Card';
+import { RadioGroup } from '../components/ui/Input';
+import { cn } from '../utils/helpers';
 
 const steps = [
   { id: 'interests', title: 'Your Interests', description: 'What subjects interest you? Select all that apply.' },

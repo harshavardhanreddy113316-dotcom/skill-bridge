@@ -1,29 +1,32 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Clock, Target, CheckCircle, ExternalLink, Book, Play, Pause, Star, Bookmark, BookmarkCheck, Download, Code, GraduationCap, Dumbbell, Lightbulb, ChevronRight, ChevronDown, Share2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, Target, CheckCircle, ExternalLink, Book, Play, Bookmark, BookmarkCheck, Dumbbell, Lightbulb, ChevronRight, ChevronDown } from 'lucide-react';
 import { getRoadmap } from '../data/roadmaps';
 import { getSkillCategory } from '../data/skillCategories';
 import { useApp } from '../context/AppContext';
 import { Button } from '../components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/Card';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Badge, DifficultyBadge, ResourceTypeBadge, StatusBadge } from '../components/ui/Badge';
 import { Progress } from '../components/ui/Progress';
 import { cn, formatDuration, getResourceTypeIcon } from '../utils/helpers';
-
-interface TopicDetailPageProps {
-  skillId: string;
-  topicId: string;
-}
 
 export function TopicDetailPage() {
   const { skillId: rawSkillId, topicId } = useParams<{ skillId: string; topicId: string }>();
   const skillId = rawSkillId as import('../types').SkillCategory | undefined;
   const category = skillId ? getSkillCategory(skillId) : undefined;
-  const roadmap = skillId ? getRoadmap(skillId) : [];
+  const baseRoadmap = skillId ? getRoadmap(skillId) : [];
   const { state, actions } = useApp();
+  const roadmap = (state.currentSkill === skillId && state.currentRoadmap.length > 0) ? state.currentRoadmap : baseRoadmap;
 
   const [activeTab, setActiveTab] = useState<'learn' | 'resources' | 'books' | 'practice' | 'projects'>('learn');
   const [expandedResources, setExpandedResources] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (skillId && !state.isLoading && state.currentSkill !== skillId) {
+      actions.selectSkill(skillId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [skillId, state.isLoading, state.currentSkill]);
 
   let currentTopic: any = null;
   let currentNode: any = null;
@@ -41,7 +44,7 @@ export function TopicDetailPage() {
   });
 
   const progress = skillId ? state.userProgress[skillId] : undefined;
-  const topicStatus = (topicId && progress?.topics[topicId]) || (currentTopic?.status ?? 'locked');
+  const topicStatus = (topicId && progress?.topics[topicId]) || (currentTopic?.status ?? (nodeIndex === 0 && topicIndex === 0 ? 'available' : 'locked'));
   const isCompleted = topicStatus === 'completed';
   const isInProgress = topicStatus === 'in-progress';
 
@@ -95,7 +98,7 @@ export function TopicDetailPage() {
     <div className="min-h-screen bg-obsidian-500 pt-20 pb-12">
       <div className="section-container">
         <Link to={`/roadmaps/${skillId}`} className="inline-flex items-center gap-2 text-charcoal-300 hover:text-electric-purple mb-6 transition-colors">
-          <span className="w-4 h-4">â†</span>
+          <ArrowLeft className="w-4 h-4" />
           Back to Roadmap
         </Link>
 
@@ -106,9 +109,11 @@ export function TopicDetailPage() {
             </div>
             <div>
               <Badge variant="purple">{category.name}</Badge>
-              <p className="text-sm text-charcoal-300">{currentNode.title} â€¢ {currentNode.stage}</p>
+              <p className="text-sm text-charcoal-300">{currentNode.title} • {currentNode.stage}</p>
             </div>
           </div>
+          <h1 className="font-display text-3xl md:text-4xl font-bold text-white mb-2">{currentTopic.title}</h1>
+          <p className="text-charcoal-200 max-w-3xl mb-4">{currentTopic.description}</p>
           <div className="flex flex-wrap items-center gap-3">
             <StatusBadge status={topicStatus} />
             <DifficultyBadge difficulty={currentTopic.difficulty} />
@@ -154,10 +159,9 @@ export function TopicDetailPage() {
             )}
 
             <CompletionTab
-              topic={currentTopic}
-              topicStatus={topicStatus}
               isCompleted={isCompleted}
               isInProgress={isInProgress}
+              isLocked={topicStatus === 'locked'}
               onStatusChange={handleStatusChange}
               prevTopic={prevTopic}
               nextTopic={nextTopic}
@@ -171,7 +175,6 @@ export function TopicDetailPage() {
             node={currentNode}
             topicStatus={topicStatus}
             isCompleted={isCompleted}
-            onStatusChange={handleStatusChange}
             onSwitchTab={setActiveTab}
           />
         </div>
@@ -487,7 +490,7 @@ function ProjectsTab({ topic }: { topic: any }) {
   );
 }
 
-function CompletionTab({ topic, topicStatus, isCompleted, isInProgress, onStatusChange, prevTopic, nextTopic, skillId }: { topic: any; topicStatus: string; isCompleted: boolean; isInProgress: boolean; onStatusChange: (status: string) => void; prevTopic: any; nextTopic: any; skillId: string }) {
+function CompletionTab({ isCompleted, isInProgress, isLocked, onStatusChange, prevTopic, nextTopic, skillId }: { isCompleted: boolean; isInProgress: boolean; isLocked: boolean; onStatusChange: (status: string) => void; prevTopic: any; nextTopic: any; skillId: string }) {
   return (
     <Card variant="gradient" padding="lg">
       <CardHeader>
@@ -497,11 +500,17 @@ function CompletionTab({ topic, topicStatus, isCompleted, isInProgress, onStatus
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {isLocked && (
+          <p className="rounded-xl border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
+            This topic is locked. Complete the prerequisite stages on the roadmap before starting it.
+          </p>
+        )}
         <div className="flex items-center gap-4">
           <Button
             variant={isInProgress ? 'primary' : 'secondary'}
             size="lg"
             className="flex-1"
+            disabled={isLocked}
             onClick={() => onStatusChange('in-progress')}
             leftIcon={<Play className="w-5 h-5" />}
           >
@@ -511,6 +520,7 @@ function CompletionTab({ topic, topicStatus, isCompleted, isInProgress, onStatus
             variant={isCompleted ? 'primary' : 'secondary'}
             size="lg"
             className="flex-1"
+            disabled={isLocked}
             onClick={() => onStatusChange(isCompleted ? 'in-progress' : 'completed')}
             leftIcon={isCompleted ? <ChevronRight className="w-5 h-5" /> : <CheckCircle className="w-5 h-5" />}
           >
@@ -523,7 +533,7 @@ function CompletionTab({ topic, topicStatus, isCompleted, isInProgress, onStatus
           <div className="flex items-center justify-between">
             {prevTopic ? (
               <Link to={`/learn/${skillId}/${prevTopic.id}`} className="flex items-center gap-2 text-electric-purple hover:text-electric-violet text-sm font-medium">
-                <span className="w-4 h-4">â†</span>
+                <ArrowLeft className="w-4 h-4" />
                 Previous: {prevTopic.title}
               </Link>
             ) : (
@@ -532,7 +542,7 @@ function CompletionTab({ topic, topicStatus, isCompleted, isInProgress, onStatus
             {nextTopic ? (
               <Link to={`/learn/${skillId}/${nextTopic.id}`} className="flex items-center gap-2 text-electric-purple hover:text-electric-violet text-sm font-medium">
                 Next: {nextTopic.title}
-                <span className="w-4 h-4">â†’</span>
+                <span className="w-4 h-4">→</span>
               </Link>
             ) : (
               <span className="text-charcoal-400 text-sm">Last topic</span>
@@ -544,7 +554,7 @@ function CompletionTab({ topic, topicStatus, isCompleted, isInProgress, onStatus
   );
 }
 
-function Sidebar({ topic, category, node, topicStatus, isCompleted, onStatusChange, onSwitchTab }: { topic: any; category: any; node: any; topicStatus: string; isCompleted: boolean; onStatusChange: (status: import('../types').TopicStatus) => void; onSwitchTab: (tab: 'learn' | 'resources' | 'books' | 'practice' | 'projects') => void }) {
+function Sidebar({ topic, category, node, topicStatus, isCompleted, onSwitchTab }: { topic: any; category: any; node: any; topicStatus: string; isCompleted: boolean; onSwitchTab: (tab: 'learn' | 'resources' | 'books' | 'practice' | 'projects') => void }) {
   return (
     <div className="sticky top-24 space-y-6">
       <Card variant="glass" padding="lg">
@@ -606,7 +616,7 @@ function Sidebar({ topic, category, node, topicStatus, isCompleted, onStatusChan
           {node.topics.filter((t: any) => t.id !== topic.id).slice(0, 5).map((related: any) => (
             <Link key={related.id} to={`/learn/${category.id}/${related.id}`} className="block p-3 rounded-xl bg-charcoal-500/30 hover:bg-charcoal-500/50 transition-colors">
               <p className="font-medium text-white truncate">{related.title}</p>
-              <p className="text-xs text-charcoal-300">{formatDuration(related.estimatedHours)} â€¢ {related.difficulty}</p>
+              <p className="text-xs text-charcoal-300">{formatDuration(related.estimatedHours)} • {related.difficulty}</p>
             </Link>
           ))}
         </div>

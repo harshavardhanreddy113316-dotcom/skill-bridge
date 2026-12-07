@@ -1,12 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Filter, X, ChevronDown, BookOpen, Target, Clock, Users, Brain, Code, Globe, Shield, BarChart3, Palette, Smartphone, Terminal, Cloud, Cpu, Gamepad2, Link2 } from 'lucide-react';
-import { skillCategories, getSkillCategoriesByDifficulty } from '../data/skillCategories';
+import { Search, Filter, X, BookOpen, Clock, Brain, Code, Globe, Shield, BarChart3, Palette, Smartphone, Terminal, Cloud, Cpu, Gamepad2, Link2 } from 'lucide-react';
+import { skillCategories } from '../data/skillCategories';
 import { Button } from '../components/ui/Button';
-import { Card, CardContent } from '../components/ui/Card';
+import { Card } from '../components/ui/Card';
 import { Badge, DifficultyBadge } from '../components/ui/Badge';
 import { Input } from '../components/ui/Input';
-import { cn } from '../utils/helpers';
 
 const difficultyOptions = [
   { value: 'all', label: 'All Levels' },
@@ -33,7 +32,6 @@ const categoryIcons: Record<string, React.ReactNode> = {
 export function ExplorePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState<'all' | 'beginner' | 'intermediate' | 'advanced'>('all');
-  const [showFilters, setShowFilters] = useState(false);
 
   const filteredCategories = useMemo(() => {
     let categories = skillCategories;

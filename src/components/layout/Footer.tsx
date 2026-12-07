@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Heart, Zap, Shield } from 'lucide-react';
-import { cn } from '../../utils/helpers';
+
+const CURRENT_YEAR = new Date().getFullYear();
 
 const footerLinks = {
   product: [
@@ -88,7 +89,7 @@ export function Footer() {
         <div className="mt-16 pt-8 border-t border-white/10">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <p className="text-charcoal-400 text-sm">
-              © {new Date().getFullYear()} SkillBridge. Built with{' '}
+              © {CURRENT_YEAR} SkillBridge. Built with{' '}
               <Heart className="inline w-4 h-4 text-red-500" aria-hidden="true" />
               {' '}for learners everywhere.
             </p>

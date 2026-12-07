@@ -1,7 +1,6 @@
 ﻿import React, { createContext, useContext, useEffect, useReducer, type ReactNode } from 'react';
 import { getRoadmap } from '../data/roadmaps';
 import type {
-  LearningResource,
   NodeStatus,
   RoadmapNode,
   SavedBook,
@@ -57,6 +56,16 @@ const skillIds: SkillCategory[] = [
 
 const today = () => new Date().toISOString().split('T')[0];
 
+// Consecutive-day streak based on the last real activity date. A first
+// activity starts the streak at 1; same-day activity keeps it; a gap of more
+// than one day restarts it.
+const nextStreak = (lastActiveDate: string | undefined, currentStreak: number): number => {
+  if (!lastActiveDate) return 1;
+  if (lastActiveDate === today()) return Math.max(currentStreak, 1);
+  const days = Math.round((Date.parse(today()) - Date.parse(lastActiveDate)) / 86_400_000);
+  return days === 1 ? Math.max(currentStreak, 1) + 1 : 1;
+};
+
 const createInitialProgressForSkill = (skillId: SkillCategory): UserProgress => ({
   userId: 'guest',
   skillId,
@@ -85,62 +94,71 @@ export const createInitialProgress = (): Record<SkillCategory, UserProgress> => 
 const getDefaultRoadmap = (skillId: SkillCategory): RoadmapNode[] => getRoadmap(skillId);
 
 const recomputeRoadmap = (
-  skillId: SkillCategory,
+  _skillId: SkillCategory,
   roadmap: RoadmapNode[],
   progress: UserProgress,
 ): RoadmapNode[] => {
-  // Determine node statuses based on topic statuses and ordering.
-  return roadmap.map((node, nodeIndex) => {
-    const topics: Topic[] = node.topics.map((topic, topicIndex) => {
-      const explicit = progress.topics[topic.id];
-      if (explicit) return { ...topic, status: explicit };
+  const byId = new Map(roadmap.map((node) => [node.id, node]));
 
-      // default: first topic of first node available, others locked
-      if (nodeIndex === 0 && topicIndex === 0) return { ...topic, status: 'available' as TopicStatus };
-      return { ...topic, status: 'locked' as TopicStatus };
-    });
-
-    // Unlock next topic within node if previous completed
+  // Materialize topic statuses first: keep explicit learner choices, then
+  // unlock the next topic inside a stage when the previous one is completed.
+  const topicsById = new Map<string, Topic[]>();
+  for (const node of roadmap) {
+    const topics: Topic[] = node.topics.map((topic) => ({
+      ...topic,
+      status: progress.topics[topic.id] ?? 'locked',
+    }));
     for (let i = 1; i < topics.length; i++) {
-      const prev = topics[i - 1];
-      const cur = topics[i];
-      if (!progress.topics[cur.id] && prev.status === 'completed') {
-        topics[i] = { ...cur, status: 'available' };
+      if (!progress.topics[topics[i].id] && topics[i - 1].status === 'completed') {
+        topics[i] = { ...topics[i], status: 'available' };
+      }
+    }
+    topicsById.set(node.id, topics);
+  }
+
+  // Resolve stage statuses from the declared prerequisites rather than from
+  // array order, so the graph and the unlock rules agree.
+  const statusById = new Map<string, NodeStatus>();
+  const resolveStatus = (id: string, visiting: Set<string>): NodeStatus => {
+    const cached = statusById.get(id);
+    if (cached) return cached;
+    const node = byId.get(id);
+    const topics = topicsById.get(id);
+    if (!node || !topics || visiting.has(id)) return 'locked';
+
+    visiting.add(id);
+    const allCompleted = topics.length > 0 && topics.every((t) => t.status === 'completed');
+    const anyActive = topics.some((t) => t.status === 'completed' || t.status === 'in-progress');
+    let status: NodeStatus;
+    if (allCompleted) {
+      status = 'completed';
+    } else if (anyActive) {
+      status = 'in-progress';
+    } else {
+      const prerequisites = node.prerequisites.filter((prereq) => byId.has(prereq));
+      status = prerequisites.every((prereq) => resolveStatus(prereq, visiting) === 'completed')
+        ? 'available'
+        : 'locked';
+    }
+    visiting.delete(id);
+    statusById.set(id, status);
+    return status;
+  };
+  roadmap.forEach((node) => resolveStatus(node.id, new Set()));
+
+  return roadmap.map((node) => {
+    const topics = topicsById.get(node.id) ?? node.topics;
+    const status = statusById.get(node.id) ?? 'locked';
+
+    // Once a stage is open, its first remaining locked topic becomes available.
+    if (status === 'available' || status === 'in-progress') {
+      const firstLocked = topics.findIndex((topic) => topic.status === 'locked');
+      if (firstLocked !== -1) {
+        topics[firstLocked] = { ...topics[firstLocked], status: 'available' };
       }
     }
 
-    const allCompleted = topics.length > 0 && topics.every((t) => t.status === 'completed');
-    const anyInProgress = topics.some((t) => t.status === 'in-progress');
-    const anyCompleted = topics.some((t) => t.status === 'completed');
-    const anyAvailable = topics.some((t) => t.status === 'available');
-
-    let nodeStatus: NodeStatus = progress.roadmapNodes[node.id] ?? node.status;
-    if (allCompleted) nodeStatus = 'completed';
-    else if (anyInProgress || anyCompleted) nodeStatus = 'in-progress';
-    else if (anyAvailable) nodeStatus = 'available';
-    else {
-      // lock unless first node
-      nodeStatus = nodeIndex === 0 ? 'available' : 'locked';
-    }
-
-    return { ...node, status: nodeStatus, topics };
-  }).map((node, nodeIndex, arr) => {
-    // If previous node completed, unlock first locked topic of this node
-    if (nodeIndex === 0) return node;
-    const prev = arr[nodeIndex - 1];
-    if (prev.status !== 'completed') return node;
-    const topics = node.topics.map((t, i) => {
-      if (i === 0 && t.status === 'locked') return { ...t, status: 'available' as TopicStatus };
-      return t;
-    });
-    const anyInProgress = topics.some((t) => t.status === 'in-progress');
-    const anyCompleted = topics.some((t) => t.status === 'completed');
-    const allCompleted = topics.length > 0 && topics.every((t) => t.status === 'completed');
-    let status: NodeStatus = node.status;
-    if (allCompleted) status = 'completed';
-    else if (anyInProgress || anyCompleted) status = 'in-progress';
-    else status = 'available';
-    return { ...node, topics, status };
+    return { ...node, status, topics };
   });
 };
 
@@ -230,12 +248,16 @@ function appReducer(state: AppState, action: AppAction): AppState {
         }
       }
 
+      // Track the streak on the profile so it survives switching roadmaps.
+      const streakDays = nextStreak(state.userProfile?.lastActiveDate, state.userProfile?.streakDays ?? 0);
+
       const nextProgress: UserProgress = {
         ...prev,
         topics,
         completedTopics,
         inProgressTopics,
         totalLearningHours,
+        streakDays,
         lastActiveDate: today(),
         updatedAt: new Date().toISOString(),
       };
@@ -246,18 +268,22 @@ function appReducer(state: AppState, action: AppAction): AppState {
       const roadmapNodes: Record<string, NodeStatus> = { ...nextProgress.roadmapNodes };
       for (const node of nextRoadmap) {
         roadmapNodes[node.id] = node.status;
-        for (const t of node.topics) {
-          // don't overwrite explicit status except we already did for the target; keep unlocked states
-          if (!topics[t.id] && (t.status === 'available' || t.status === 'locked')) {
-            // leave implicit
-          }
-        }
       }
       nextProgress.roadmapNodes = roadmapNodes;
 
       const updatedState: AppState = {
         ...state,
         userProgress: { ...state.userProgress, [skillId]: nextProgress },
+        ...(state.userProfile
+          ? {
+              userProfile: {
+                ...state.userProfile,
+                streakDays,
+                lastActiveDate: today(),
+                updatedAt: new Date().toISOString(),
+              },
+            }
+          : {}),
       };
 
       if (state.currentSkill === skillId) {

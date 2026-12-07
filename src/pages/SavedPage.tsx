@@ -1,13 +1,13 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, BookmarkCheck, BookOpen, Book, ExternalLink, Trash2, Filter, ChevronDown, Star } from 'lucide-react';
+import { Bookmark, BookOpen, Book, ExternalLink, Trash2, Filter } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { skillCategories, getSkillCategory } from '../data/skillCategories';
+import { getSkillCategory } from '../data/skillCategories';
 import { getRoadmap } from '../data/roadmaps';
 import { Button } from '../components/ui/Button';
-import { Card, CardContent } from '../components/ui/Card';
+import { Card } from '../components/ui/Card';
 import { Badge, ResourceTypeBadge, DifficultyBadge } from '../components/ui/Badge';
-import { cn, formatRelativeTime } from '../utils/helpers';
+import { formatRelativeTime } from '../utils/helpers';
 
 export function SavedPage() {
   const { state, actions } = useApp();
@@ -123,7 +123,7 @@ export function SavedPage() {
             </Card>
           ) : (
             <div className="space-y-4">
-              {filteredResources.map(({ saved, resource, topic, node, skill }) => (
+              {filteredResources.map(({ saved, resource, skill }) => (
                 <Card key={saved.id} variant="glass" padding="lg">
                   <div className="flex items-start gap-4">
                     <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 bg-electric-purple/20">
@@ -182,7 +182,7 @@ export function SavedPage() {
             </Card>
           ) : (
             <div className="space-y-4">
-              {filteredBooks.map(({ saved, book, topic, skill }) => (
+              {filteredBooks.map(({ saved, book, skill }) => (
                 <Card key={saved.id} variant="glass" padding="lg">
                   <div className="flex items-start gap-4">
                     <div className="w-20 h-28 rounded-xl flex-shrink-0" style={{ background: `linear-gradient(135deg, ${book.coverColor}, ${book.coverColor}dd)` }} />

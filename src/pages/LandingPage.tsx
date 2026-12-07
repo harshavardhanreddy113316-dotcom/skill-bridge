@@ -1,23 +1,22 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, Target, Zap, Shield, Users, GraduationCap, CheckCircle, ChevronRight, Brain, Code, Globe, BarChart3, Palette, Smartphone, Terminal, Cloud, Cpu, Gamepad2, Link2 } from 'lucide-react';
+import { ArrowRight, BookOpen, Target, Zap, Shield, Users, GraduationCap, ChevronRight, Brain, Code, Globe, BarChart3, Palette, Smartphone, Terminal, Cloud, Cpu, Gamepad2, Link2 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { Card, CardContent } from '../components/ui/Card';
-import { Badge, DifficultyBadge, StatusBadge } from '../components/ui/Badge';
-import { Progress, CircularProgress } from '../components/ui/Progress';
+import { Card } from '../components/ui/Card';
+import { Badge, DifficultyBadge } from '../components/ui/Badge';
 import { skillCategories } from '../data/skillCategories';
-import { cn } from '../utils/helpers';
+import { getRoadmap } from '../data/roadmaps';
 
 const features = [
   {
     icon: Target,
-    title: 'Personalized Roadmaps',
-    description: 'AI-generated learning paths tailored to your interests, experience level, and goals. Every roadmap is unique to you.',
+    title: 'Structured Roadmaps',
+    description: 'Interactive, prerequisite-based learning paths with clear milestones, estimated effort, and visual progress tracking.',
   },
   {
     icon: BookOpen,
-    title: 'Curated Free Resources',
-    description: 'Hand-picked free courses, documentation, videos, and interactive tutorials from the best platforms. No paid content disguised as free.',
+    title: 'Curated Learning Resources',
+    description: 'Hand-picked documentation, courses, videos, and tutorials from established platforms, with free and paid options clearly labeled.',
   },
   {
     icon: GraduationCap,

@@ -10,7 +10,7 @@ interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
   ({ className, variant = 'default', size = 'md', dot = false, children, ...props }, ref) => {
     const variants = {
-      default: 'bg-charcoal-400/50 text-charcoal-100 border border-white/10',
+      default: 'bg-charcoal-500/60 text-charcoal-100 border border-white/10',
       success: 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30',
       warning: 'bg-amber-500/20 text-amber-400 border border-amber-500/30',
       danger: 'bg-red-500/20 text-red-400 border border-red-500/30',

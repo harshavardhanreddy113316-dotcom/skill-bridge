@@ -1,19 +1,14 @@
-﻿import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ChevronRight, ChevronDown, BookOpen, Clock, Target, CheckCircle, Lock, Play, Pause, X, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ChevronRight, ChevronDown, BookOpen, CheckCircle, Lock, Play, X, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 import { getRoadmap } from '../data/roadmaps';
 import { getSkillCategory } from '../data/skillCategories';
 import { useApp } from '../context/AppContext';
 import { Button } from '../components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
+import { Card } from '../components/ui/Card';
 import { Badge, StatusBadge, DifficultyBadge } from '../components/ui/Badge';
-import { Progress, CircularProgress } from '../components/ui/Progress';
+import { Progress } from '../components/ui/Progress';
 import { cn, formatDuration } from '../utils/helpers';
-
-interface RoadmapNodePosition {
-  x: number;
-  y: number;
-}
 
 const DETAILED_CATEGORIES = new Set(['python','web-dev','ai-ml']);
 
@@ -30,22 +25,21 @@ export function RoadmapPage() {
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [expandedNode, setExpandedNode] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'visual' | 'list'>('visual');
-  const [showCompleted, setShowCompleted] = useState(true);
-  const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
-    if (skillId && category) {
+    // Wait for localStorage hydration so the roadmap is computed from the
+    // learner's real progress rather than the empty initial state.
+    if (skillId && category && !state.isLoading) {
       actions.selectSkill(skillId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [skillId]);
+  }, [skillId, state.isLoading]);
 
   const getNodeStatus = (nodeId: string) => {
     const node = roadmap.find(n => n.id === nodeId);
-    if (progress?.roadmapNodes[nodeId]) return progress.roadmapNodes[nodeId];
-    return node?.status ?? ('locked' as const);
+    if (node) return node.status;
+    return progress?.roadmapNodes[nodeId] ?? ('locked' as const);
   };
 
   const getTopicStatus = (topicId: string) => {
@@ -57,17 +51,12 @@ export function RoadmapPage() {
     return 'locked' as const;
   };
 
-  const isNodeAvailable = (nodeId: string, nodeIndex: number) => {
-    const status = getNodeStatus(nodeId);
-    if (status !== 'locked') return true;
-    if (nodeIndex === 0) return true;
-    const prevNode = roadmap[nodeIndex - 1];
-    const prevStatus = getNodeStatus(prevNode.id);
-    return prevStatus === 'completed' || prevStatus === 'in-progress' || prevStatus === 'available';
+  const isNodeAvailable = (nodeId: string) => {
+    return getNodeStatus(nodeId) !== 'locked';
   };
 
-  const handleNodeClick = (nodeId: string, nodeIndex: number) => {
-    if (!isNodeAvailable(nodeId, nodeIndex)) return;
+  const handleNodeClick = (nodeId: string, _nodeIndex: number) => {
+    if (!isNodeAvailable(nodeId)) return;
     setSelectedNode(nodeId);
     setExpandedNode(expandedNode === nodeId ? null : nodeId);
   };
@@ -86,6 +75,65 @@ export function RoadmapPage() {
   const completedCount = roadmap.reduce((sum, node) => sum + node.topics.filter(t => getTopicStatus(t.id) === 'completed').length, 0);
   const totalTopics = roadmap.reduce((sum, node) => sum + node.topics.length, 0);
   const overallProgress = totalTopics > 0 ? Math.round((completedCount / totalTopics) * 100) : 0;
+
+  // Build the visual graph from the real roadmap data: one row per dependency
+  // level and an edge for every declared prerequisite. No invented links.
+  const layout = useMemo(() => {
+    const CARD_W = 256;
+    const CARD_H = 236;
+    const GAP_X = 56;
+    const ROW_GAP = 72;
+    const PAD_X = 48;
+    const PAD_Y = 36;
+
+    const byId = new Map(roadmap.map(node => [node.id, node]));
+    const levelCache = new Map<string, number>();
+    const levelOf = (id: string, visiting: Set<string>): number => {
+      const cached = levelCache.get(id);
+      if (cached !== undefined) return cached;
+      const node = byId.get(id);
+      if (!node || visiting.has(id)) return 0;
+      visiting.add(id);
+      const parents = node.prerequisites.filter(p => byId.has(p));
+      const level = parents.length
+        ? Math.max(...parents.map(p => levelOf(p, visiting) + 1))
+        : 0;
+      visiting.delete(id);
+      levelCache.set(id, level);
+      return level;
+    };
+
+    const rows: string[][] = [];
+    roadmap.forEach(node => {
+      const level = levelOf(node.id, new Set());
+      (rows[level] ||= []).push(node.id);
+    });
+
+    const widestRow = Math.max(1, ...rows.map(row => (row ? row.length : 0)));
+    const width = Math.max(760, PAD_X * 2 + widestRow * CARD_W + (widestRow - 1) * GAP_X);
+    const height = PAD_Y * 2 + rows.length * CARD_H + Math.max(0, rows.length - 1) * ROW_GAP;
+
+    const positions: Record<string, { x: number; y: number }> = {};
+    rows.forEach((row, level) => {
+      if (!row) return;
+      const rowWidth = row.length * CARD_W + (row.length - 1) * GAP_X;
+      const startX = (width - rowWidth) / 2;
+      row.forEach((id, index) => {
+        positions[id] = {
+          x: startX + index * (CARD_W + GAP_X),
+          y: PAD_Y + level * (CARD_H + ROW_GAP),
+        };
+      });
+    });
+
+    const edges = roadmap.flatMap(node =>
+      node.prerequisites
+        .filter(parentId => positions[parentId] && positions[node.id])
+        .map(parentId => ({ from: parentId, to: node.id }))
+    );
+
+    return { positions, edges, width, height, cardWidth: CARD_W, cardHeight: CARD_H };
+  }, [roadmap]);
 
   if (!category) {
     return (
@@ -141,157 +189,221 @@ export function RoadmapPage() {
   };
 
   const renderVisualMode = () => {
+    const selected = selectedNode ? roadmap.find(node => node.id === selectedNode) : undefined;
+    const selectedIndex = selected ? roadmap.indexOf(selected) : -1;
+    const selectedStatus = selected ? getNodeStatus(selected.id) : 'locked';
+
     return (
-      <div className="relative">
-        <div
-          ref={containerRef}
-          className="relative min-h-[600px] bg-charcoal-500/30 rounded-2xl border border-white/10 overflow-hidden"
-          style={{ transform: `scale(${zoom}) translate(${pan.x}px, ${pan.y}px)`, transformOrigin: 'center center' }}
-          onWheel={(e) => {
-            e.preventDefault();
-            if (e.ctrlKey || e.metaKey) {
-              setZoom(prev => Math.max(0.5, Math.min(2, prev - e.deltaY * 0.001)));
-            }
-          }}
-        >
-          {roadmap.map((node, nodeIndex) => {
-            const status = getNodeStatus(node.id);
-            const available = isNodeAvailable(node.id, nodeIndex);
-            const completedTopics = node.topics.filter(t => getTopicStatus(t.id) === 'completed').length;
-            const totalNodeTopics = node.topics.length;
-            const nodeProgress = totalNodeTopics > 0 ? (completedTopics / totalNodeTopics) * 100 : 0;
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <p className="text-xs text-charcoal-300">
+            Follow the connections from foundation to capstone. Scroll to explore the full path.
+          </p>
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label="Zoom out"
+              onClick={() => setZoom(value => Math.max(0.5, Math.round((value - 0.1) * 10) / 10))}
+            >
+              <Minimize2 className="w-4 h-4" />
+            </Button>
+            <span className="text-xs text-charcoal-300 w-10 text-center">{Math.round(zoom * 100)}%</span>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label="Zoom in"
+              onClick={() => setZoom(value => Math.min(1.5, Math.round((value + 0.1) * 10) / 10))}
+            >
+              <Maximize2 className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="sm" aria-label="Reset view" onClick={() => setZoom(1)}>
+              <RotateCcw className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
 
-            return (
-              <div
-                key={node.id}
-                className="absolute pointer-events-auto transition-all duration-300"
-                style={{
-                  left: node.position.x,
-                  top: node.position.y,
-                  zIndex: expandedNode === node.id ? 10 : 1,
-                }}
-              >
-                <div
+        <div className="overflow-auto rounded-2xl border border-white/10 bg-charcoal-500/30 max-h-[70vh]">
+          <div
+            className="relative"
+            style={{ width: layout.width, height: layout.height, zoom } as React.CSSProperties}
+          >
+            <svg
+              className="absolute inset-0 pointer-events-none"
+              width={layout.width}
+              height={layout.height}
+              aria-hidden="true"
+            >
+              {layout.edges.map((edge) => {
+                const from = layout.positions[edge.from];
+                const to = layout.positions[edge.to];
+                const x1 = from.x + layout.cardWidth / 2;
+                const y1 = from.y + layout.cardHeight;
+                const x2 = to.x + layout.cardWidth / 2;
+                const y2 = to.y;
+                const midY = (y1 + y2) / 2;
+                const isCompleted = getNodeStatus(edge.from) === 'completed';
+
+                return (
+                  <path
+                    key={`${edge.from}-${edge.to}`}
+                    d={`M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`}
+                    fill="none"
+                    stroke={isCompleted ? 'rgba(16,185,129,0.55)' : 'rgba(168,85,247,0.35)'}
+                    strokeWidth={2}
+                    strokeDasharray={isCompleted ? undefined : '6 6'}
+                  />
+                );
+              })}
+            </svg>
+
+            {roadmap.map((node, nodeIndex) => {
+              const status = getNodeStatus(node.id);
+              const available = isNodeAvailable(node.id);
+              const completedTopics = node.topics.filter(t => getTopicStatus(t.id) === 'completed').length;
+              const totalNodeTopics = node.topics.length;
+              const nodeProgress = totalNodeTopics > 0 ? (completedTopics / totalNodeTopics) * 100 : 0;
+              const position = layout.positions[node.id];
+              if (!position) return null;
+              const isSelected = selectedNode === node.id;
+
+              return (
+                <button
+                  key={node.id}
+                  type="button"
                   className={cn(
-                    'relative w-64 cursor-pointer',
+                    'absolute text-left rounded-2xl p-4 border-2 transition-all duration-200 flex flex-col',
+                    getNodeStatusClass(status),
                     !available && 'opacity-50 cursor-not-allowed',
-                    expandedNode === node.id && 'z-10'
+                    available && 'hover:-translate-y-0.5',
+                    isSelected && 'ring-2 ring-electric-purple ring-offset-2 ring-offset-obsidian-500'
                   )}
+                  style={{
+                    left: position.x,
+                    top: position.y,
+                    width: layout.cardWidth,
+                    height: layout.cardHeight,
+                    zIndex: isSelected ? 5 : 1,
+                  }}
                   onClick={() => handleNodeClick(node.id, nodeIndex)}
+                  aria-pressed={isSelected}
+                  aria-label={`${node.title}, ${status}`}
                 >
-                  <div className={cn(
-                    'rounded-2xl p-4 transition-all duration-300 border-2',
-                    getNodeStatusClass(status)
-                  )}
-                  onMouseEnter={(e) => e.stopPropagation()}
-                  onMouseLeave={(e) => e.stopPropagation()}
-                  >
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: category.gradient }}>
-                          <span className="text-sm">{nodeIndex + 1}</span>
-                        </div>
-                        <div>
-                          <h4 className="font-semibold text-white">{node.title}</h4>
-                          <p className="text-xs text-charcoal-300">{node.stage}</p>
-                        </div>
-                      </div>
-                      <StatusBadge status={status} showIcon />
-                    </div>
-
-                    <Progress value={nodeProgress} size="sm" variant="purple" className="mb-3" />
-
-                    <div className="flex items-center justify-between text-xs text-charcoal-300 mb-3">
-                      <span>{completedTopics}/{totalNodeTopics} topics</span>
-                      <span>{formatDuration(node.estimatedHours)}</span>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {node.topics.slice(0, 3).map((topic) => (
-                        <span
-                          key={topic.id}
-                          className={cn(
-                            'px-2 py-0.5 rounded text-xs transition-colors',
-                            getTopicStatusClass(getTopicStatus(topic.id))
-                          )}
-                        >
-                          {topic.title}
-                        </span>
-                      ))}
-                      {node.topics.length > 3 && (
-                        <span className="px-2 py-0.5 rounded text-xs bg-charcoal-500/30 text-charcoal-300">
-                          +{node.topics.length - 3}
-                        </span>
-                      )}
-                    </div>
-
-                    {expandedNode === node.id && (
-                      <div className="mt-4 pt-4 border-t border-white/10 animate-slide-down">
-                        <div className="space-y-2">
-                          {node.topics.map((topic) => {
-                            const topicStatus = getTopicStatus(topic.id);
-                            const topicAvailable = topicStatus !== 'locked';
-                            
-                            return (
-                              <button
-                                key={topic.id}
-                                onClick={(e) => { e.stopPropagation(); handleTopicClick(topic, node.id); }}
-                                disabled={!topicAvailable}
-                                className={cn(
-                                  'w-full text-left p-3 rounded-xl transition-all duration-200 flex items-center gap-3',
-                                  'hover:bg-charcoal-500/50',
-                                  !topicAvailable && 'opacity-50 cursor-not-allowed',
-                                  getTopicButtonStatusClass(topicStatus)
-                                )}
-                              >
-                                <div className={cn(
-                                  'w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0',
-                                  getTopicIconClass(topicStatus)
-                                )}>
-                                  {topicStatus === 'completed' && <CheckCircle className="w-4 h-4 text-white" />}
-                                  {topicStatus === 'in-progress' && <Play className="w-4 h-4 text-white" />}
-                                  {topicStatus === 'available' && <BookOpen className="w-4 h-4 text-sky-400" />}
-                                  {topicStatus === 'locked' && <Lock className="w-4 h-4 text-charcoal-300" />}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="font-medium text-white truncate">{topic.title}</p>
-                                  <p className="text-xs text-charcoal-300">{formatDuration(topic.estimatedHours)} â€¢ {topic.difficulty}</p>
-                                </div>
-                                <ChevronRight className="w-4 h-4 text-charcoal-300" />
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {expandedNode !== node.id && (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setExpandedNode(node.id); }}
-                        className="mt-2 w-full text-xs text-electric-purple hover:text-electric-violet font-medium flex items-center justify-center gap-1"
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div
+                        className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-sm font-semibold text-white"
+                        style={{ background: category.gradient }}
                       >
-                        <ChevronDown className="w-4 h-4" />
-                        Expand
-                      </button>
+                        {nodeIndex + 1}
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="font-semibold text-white text-sm leading-snug line-clamp-2">{node.title}</h4>
+                        <p className="text-xs text-charcoal-300">{node.stage}</p>
+                      </div>
+                    </div>
+                    <StatusBadge status={status} showIcon />
+                  </div>
+
+                  <Progress value={nodeProgress} size="sm" variant="purple" className="mb-2" />
+
+                  <div className="flex items-center justify-between text-xs text-charcoal-300 mb-2">
+                    <span>{completedTopics}/{totalNodeTopics} topics</span>
+                    <span>{formatDuration(node.estimatedHours)}</span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {node.topics.slice(0, 2).map((topic) => (
+                      <span
+                        key={topic.id}
+                        className={cn(
+                          'px-2 py-0.5 rounded text-xs transition-colors max-w-full truncate',
+                          getTopicStatusClass(getTopicStatus(topic.id))
+                        )}
+                      >
+                        {topic.title}
+                      </span>
+                    ))}
+                    {node.topics.length > 2 && (
+                      <span className="px-2 py-0.5 rounded text-xs bg-charcoal-500/30 text-charcoal-300">
+                        +{node.topics.length - 2}
+                      </span>
                     )}
                   </div>
-                </div>
-              </div>
-            );
-          })}
+
+                  <div className="mt-auto pt-2 flex items-center justify-between text-xs">
+                    <span className={available ? 'text-electric-purple font-medium' : 'text-charcoal-300'}>
+                      {available ? 'View topics' : 'Finish previous stage'}
+                    </span>
+                    {available ? <ChevronRight className="w-4 h-4 text-electric-purple" /> : <Lock className="w-4 h-4 text-charcoal-300" />}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="absolute bottom-4 right-4 flex flex-col gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setZoom(Math.min(2, zoom + 0.2))}>
-            <Maximize2 className="w-4 h-4" />
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setZoom(Math.max(0.5, zoom - 0.2))}>
-            <Minimize2 className="w-4 h-4" />
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}>
-            <RotateCcw className="w-4 h-4" />
-          </Button>
-        </div>
+        {selected && (
+          <Card variant="glass" padding="lg" className="mt-4">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 font-semibold text-white"
+                  style={{ background: category.gradient }}
+                >
+                  {selectedIndex + 1}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-semibold text-white">{selected.title}</h3>
+                    <StatusBadge status={selectedStatus} showIcon />
+                  </div>
+                  <p className="text-sm text-charcoal-300 line-clamp-2">{selected.description}</p>
+                </div>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedNode(null)}>
+                <X className="w-4 h-4" />
+                Close
+              </Button>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-2">
+              {selected.topics.map((topic) => {
+                const topicStatus = getTopicStatus(topic.id);
+                const topicAvailable = topicStatus !== 'locked';
+
+                return (
+                  <button
+                    key={topic.id}
+                    type="button"
+                    onClick={() => handleTopicClick(topic, selected.id)}
+                    disabled={!topicAvailable}
+                    className={cn(
+                      'w-full text-left p-3 rounded-xl transition-all duration-200 flex items-center gap-3',
+                      'hover:bg-charcoal-500/50',
+                      !topicAvailable && 'opacity-50 cursor-not-allowed',
+                      getTopicButtonStatusClass(topicStatus)
+                    )}
+                  >
+                    <div className={cn(
+                      'w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0',
+                      getTopicIconClass(topicStatus)
+                    )}>
+                      {topicStatus === 'completed' && <CheckCircle className="w-4 h-4 text-white" />}
+                      {topicStatus === 'in-progress' && <Play className="w-4 h-4 text-white" />}
+                      {topicStatus === 'available' && <BookOpen className="w-4 h-4 text-sky-400" />}
+                      {topicStatus === 'locked' && <Lock className="w-4 h-4 text-charcoal-300" />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-white truncate">{topic.title}</p>
+                      <p className="text-xs text-charcoal-300">{formatDuration(topic.estimatedHours)} • {topic.difficulty}</p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-charcoal-300 flex-shrink-0" />
+                  </button>
+                );
+              })}
+            </div>
+          </Card>
+        )}
       </div>
     );
   };
@@ -301,7 +413,7 @@ export function RoadmapPage() {
       <div className="space-y-4">
         {roadmap.map((node, nodeIndex) => {
           const status = getNodeStatus(node.id);
-          const available = isNodeAvailable(node.id, nodeIndex);
+          const available = isNodeAvailable(node.id);
           const completedTopics = node.topics.filter(t => getTopicStatus(t.id) === 'completed').length;
           const totalNodeTopics = node.topics.length;
           const nodeProgress = totalNodeTopics > 0 ? (completedTopics / totalNodeTopics) * 100 : 0;
@@ -314,7 +426,7 @@ export function RoadmapPage() {
                     <span className="font-display font-bold text-white">{nodeIndex + 1}</span>
                   </div>
                   <div>
-                    <div className="flex items-center gap-3 mb-1">
+                    <div className="flex flex-wrap items-center gap-3 mb-1">
                       <h3 className="font-semibold text-white">{node.title}</h3>
                       <StatusBadge status={status} />
                       <DifficultyBadge difficulty={node.difficulty} showIcon={false} />
@@ -379,7 +491,7 @@ export function RoadmapPage() {
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="font-medium text-white truncate">{topic.title}</p>
-                              <p className="text-xs text-charcoal-300">{formatDuration(topic.estimatedHours)} â€¢ {topic.difficulty}</p>
+                              <p className="text-xs text-charcoal-300">{formatDuration(topic.estimatedHours)} • {topic.difficulty}</p>
                             </div>
                           </div>
                           <p className="text-sm text-charcoal-300 line-clamp-2 flex-1">{topic.description}</p>
@@ -403,16 +515,16 @@ export function RoadmapPage() {
   return (
     <div className="min-h-screen bg-obsidian-500 pt-20">
       <div className="section-container pb-12">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
           <Link to="/explore" className="inline-flex items-center gap-2 text-charcoal-300 hover:text-electric-purple transition-colors">
             <ArrowLeft className="w-4 h-4" />
             Back to {category.name}
           </Link>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setViewMode('visual')}>
+            <Button variant={viewMode === 'visual' ? 'primary' : 'ghost'} size="sm" onClick={() => setViewMode('visual')}>
               Visual
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setViewMode('list')}>
+            <Button variant={viewMode === 'list' ? 'primary' : 'ghost'} size="sm" onClick={() => setViewMode('list')}>
               List
             </Button>
           </div>
@@ -426,7 +538,7 @@ export function RoadmapPage() {
                   <BookOpen className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h1 className="font-display text-3xl font-bold text-white">{category.name} Roadmap</h1>
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">{category.name} Roadmap</h1>
                   <p className="text-charcoal-200">Interactive learning path from beginner to advanced</p>
                 </div>
               </div>

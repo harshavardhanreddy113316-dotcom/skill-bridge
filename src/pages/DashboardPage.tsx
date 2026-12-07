@@ -1,17 +1,26 @@
 ﻿import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Target, CheckCircle, Clock, Zap, Book, Trophy, TrendingUp, ArrowRight, Plus, ExternalLink, Star } from 'lucide-react';
+import { BookOpen, Target, CheckCircle, Clock, Zap, Book, Trophy, TrendingUp, ArrowRight, Plus, ExternalLink, Star, BarChart3, Brain, Cloud, Code, Cpu, Gamepad2, Globe, Link2, Palette, Shield, Smartphone, Terminal } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { skillCategories, getSkillCategory } from '../data/skillCategories';
-import { getRoadmap } from '../data/roadmaps';
+import { getSkillCategory } from '../data/skillCategories';import { getRoadmap } from '../data/roadmaps';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
-import { Badge, DifficultyBadge, StatusBadge } from '../components/ui/Badge';
-import { Progress, CircularProgress, StepProgress } from '../components/ui/Progress';
-import { cn, formatDuration, formatRelativeTime } from '../utils/helpers';
+import { Badge, DifficultyBadge } from '../components/ui/Badge';
+import { Progress, CircularProgress } from '../components/ui/Progress';
+import { cn, formatRelativeTime } from '../utils/helpers';
+
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  BarChart3, Brain, Cloud, Code, Cpu, Gamepad2, Globe, Link2, Palette, Shield, Smartphone, Terminal,
+};
+
+function CategoryIcon({ name, className }: { name: string; className?: string }) {
+  const Icon = CATEGORY_ICONS[name] ?? Code;
+  return <Icon className={className} />;
+}
 
 export function DashboardPage() {
-  const { state, actions } = useApp();
+  const { state } = useApp();
 
   const overallProgress = useMemo(() => {
     let completed = 0;
@@ -42,7 +51,7 @@ export function DashboardPage() {
         const percentage = totalTopics > 0 ? Math.round((completedTopics / totalTopics) * 100) : 0;
         return { skillId, category, progress, percentage, totalTopics, completedTopics };
       })
-      .sort((a, b) => b.progress.lastActiveDate.localeCompare(a.progress.lastActiveDate));
+      .sort((a, b) => b.progress.updatedAt.localeCompare(a.progress.updatedAt));
   }, [state.userProgress]);
 
   const recentActivity = useMemo(() => {
@@ -70,7 +79,7 @@ export function DashboardPage() {
       }
     });
     return recommendations.slice(0, 3);
-  }, [state.userProfile]);
+  }, [state.userProfile, state.userProgress]);
 
   if (!state.userProfile) {
     return (
@@ -146,11 +155,11 @@ export function DashboardPage() {
                           <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-3">
                               <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: category.gradient }}>
-                                <span className="text-lg">{category.icon === 'Brain' ? 'ðŸ§ ' : category.icon === 'Code' ? 'ðŸ' : 'ðŸ“š'}</span>
+                                <CategoryIcon name={category.icon} className="w-5 h-5 text-white" />
                               </div>
                               <div>
                                 <h4 className="font-semibold text-white">{category.name}</h4>
-                                <p className="text-sm text-charcoal-300">{completedTopics}/{totalTopics} topics â€¢ {formatRelativeTime(progress.lastActiveDate)}</p>
+                                <p className="text-sm text-charcoal-300">{completedTopics}/{totalTopics} topics • {formatRelativeTime(progress.updatedAt)}</p>
                               </div>
                             </div>
                             <CircularProgress value={percentage} size={50} strokeWidth={4} variant="purple" showValue />
@@ -189,7 +198,7 @@ export function DashboardPage() {
                       <Link key={skillId} to={`/explore/${skillId}`} className="block">
                         <Card variant="glass" padding="lg" hover className="h-full">
                           <div className="w-12 h-12 rounded-xl mb-3" style={{ background: category.gradient }}>
-                            <span className="text-2xl">{category.icon === 'Brain' ? 'ðŸ§ ' : category.icon === 'Code' ? 'ðŸ' : 'ðŸ“š'}</span>
+                            <CategoryIcon name={category.icon} className="w-7 h-7 text-white" />
                           </div>
                           <h4 className="font-semibold text-white mb-1">{category.name}</h4>
                           <p className="text-sm text-charcoal-300 mb-3">{reason}</p>
@@ -254,12 +263,12 @@ export function DashboardPage() {
               <CardContent>
                 {activeSkills.length > 0 ? (
                   <>
-                    {activeSkills.slice(0, 1).map(({ skillId, category, progress, percentage }) => (
+                    {activeSkills.slice(0, 1).map(({ skillId, category, percentage }) => (
                       <div key={skillId} className="space-y-4">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: category.gradient }}>
-                              <span className="text-lg">{category.icon === 'Brain' ? 'ðŸ§ ' : category.icon === 'Code' ? 'ðŸ' : 'ðŸ“š'}</span>
+                              <CategoryIcon name={category.icon} className="w-5 h-5 text-white" />
                             </div>
                             <div>
                               <h4 className="font-semibold text-white">{category.name}</h4>
@@ -270,7 +279,7 @@ export function DashboardPage() {
                         </div>
                         <Progress value={percentage} variant="purple" showLabel label={`${percentage}% complete`} />
                         <Link to={`/roadmaps/${skillId}`} className="block text-center mt-4 text-electric-purple hover:text-electric-violet font-medium">
-                          Continue Learning â†’
+                          Continue Learning →
                         </Link>
                       </div>
                     ))}

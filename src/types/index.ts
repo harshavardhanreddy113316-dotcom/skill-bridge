@@ -151,6 +151,7 @@ export interface UserProfile {
   createdAt: string;
   updatedAt: string;
   streakDays?: number;
+  lastActiveDate?: string;
 }
 
 export interface UserProgress {

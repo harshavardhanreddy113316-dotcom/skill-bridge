@@ -1,12 +1,11 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Lightbulb, Zap, Code, BookOpen, ExternalLink, Filter, ChevronDown, ChevronRight, Star } from 'lucide-react';
+import { Lightbulb, Filter, ChevronRight } from 'lucide-react';
 import { skillCategories, getSkillCategory } from '../data/skillCategories';
 import { getRoadmap } from '../data/roadmaps';
-import { Button } from '../components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
+import { Card } from '../components/ui/Card';
 import { Badge, DifficultyBadge } from '../components/ui/Badge';
-import { cn, formatDuration } from '../utils/helpers';
+import { formatDuration } from '../utils/helpers';
 
 const allProjects = skillCategories.flatMap(category => {
   const roadmap = getRoadmap(category.id);
@@ -136,7 +135,7 @@ export function ProjectsPage() {
                   </div>
                   <div className="flex items-center gap-4 text-sm text-charcoal-400 border-t border-white/10 pt-4">
                     <span>{formatDuration(project.estimatedHours)}</span>
-                    <span>{project.toolsRequired.length} tools</span>
+                    <span>{project.toolsRequired.length} {project.toolsRequired.length === 1 ? 'tool' : 'tools'}</span>
                   </div>
                   <div className="mt-4 flex items-center justify-between">
                     <Badge variant="outline" size="sm">{project.skillName}</Badge>

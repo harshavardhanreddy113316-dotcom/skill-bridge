@@ -16,23 +16,37 @@ import { SettingsPage } from './pages/SettingsPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import './index.css';
 
-function AppContent() {
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { state } = useApp();
+  if (state.isLoading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center text-charcoal-300">
+        Loading your workspace…
+      </div>
+    );
+  }
+  if (!state.userProfile) {
+    return <Navigate to="/onboarding" replace />;
+  }
+  return <>{children}</>;
+}
 
-  const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-    if (!state.userProfile && !state.isLoading) {
-      return <Navigate to="/onboarding" replace />;
-    }
-    return <>{children}</>;
-  };
+function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
+  const { state } = useApp();
+  if (state.isLoading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center text-charcoal-300">
+        Loading your workspace…
+      </div>
+    );
+  }
+  if (state.userProfile) {
+    return <Navigate to="/learning" replace />;
+  }
+  return <>{children}</>;
+}
 
-  const PublicOnlyRoute = ({ children }: { children: React.ReactNode }) => {
-    if (state.userProfile && !state.isLoading) {
-      return <Navigate to="/learning" replace />;
-    }
-    return <>{children}</>;
-  };
-
+function AppContent() {
   return (
     <BrowserRouter>
       <div className="min-h-screen bg-obsidian-500">

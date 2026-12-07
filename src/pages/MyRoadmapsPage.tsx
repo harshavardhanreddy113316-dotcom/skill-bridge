@@ -1,14 +1,29 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Target, CheckCircle, Clock, Zap, ArrowRight, Trash2, RotateCcw, Play, Plus } from 'lucide-react';
+import { BookOpen, ArrowRight, RotateCcw, Play, Plus } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { skillCategories, getSkillCategory } from '../data/skillCategories';
 import { getRoadmap } from '../data/roadmaps';
 import { Button } from '../components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
-import { Badge, DifficultyBadge, StatusBadge } from '../components/ui/Badge';
+import { Card } from '../components/ui/Card';
+import { Badge, DifficultyBadge } from '../components/ui/Badge';
 import { Progress, CircularProgress } from '../components/ui/Progress';
-import { cn, formatDuration, formatRelativeTime } from '../utils/helpers';
+import { formatRelativeTime } from '../utils/helpers';
+
+const CATEGORY_EMOJI: Record<string, string> = {
+  'ai-ml': '🧠',
+  'python': '🐍',
+  'web-dev': '🌐',
+  'cybersecurity': '🛡️',
+  'data-science': '📊',
+  'ui-ux': '🎨',
+  'mobile-dev': '📱',
+  'linux-os': '💻',
+  'cloud-devops': '☁️',
+  'electronics-iot': '🔧',
+  'game-dev': '🎮',
+  'blockchain-web3': '⛓️',
+};
 
 export function MyRoadmapsPage() {
   const { state, actions } = useApp();
@@ -29,7 +44,7 @@ export function MyRoadmapsPage() {
         );
         return { skillId, category, progress, percentage, totalTopics, completedTopics, inProgressTopics, totalHours, completedHours };
       })
-      .sort((a, b) => b.progress.lastActiveDate.localeCompare(a.progress.lastActiveDate));
+      .sort((a, b) => b.progress.updatedAt.localeCompare(a.progress.updatedAt));
   }, [state.userProgress]);
 
   const availableSkills = useMemo(() => {
@@ -82,11 +97,11 @@ export function MyRoadmapsPage() {
                         <div className="flex items-start justify-between mb-4">
                           <div className="flex items-center gap-3">
                             <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: category.gradient }}>
-                              <span className="text-xl">{category.icon === 'Brain' ? '🧠' : category.icon === 'Code' ? '🐍' : '📚'}</span>
+                              <span className="text-xl">{CATEGORY_EMOJI[category.id] ?? '📚'}</span>
                             </div>
                             <div>
                               <h3 className="font-semibold text-white">{category.name}</h3>
-                              <p className="text-sm text-charcoal-300">Last active {formatRelativeTime(progress.lastActiveDate)}</p>
+                              <p className="text-sm text-charcoal-300">Last active {formatRelativeTime(progress.updatedAt)}</p>
                             </div>
                           </div>
                           <CircularProgress value={percentage} size={50} strokeWidth={4} variant="purple" showValue />
@@ -137,7 +152,7 @@ export function MyRoadmapsPage() {
                     <Link key={category.id} to={`/explore/${category.id}`}>
                       <Card variant="glass" hover padding="lg" className="h-full group">
                         <div className="w-14 h-14 rounded-xl mb-4 bg-gradient-to-br group-hover:scale-105 transition-transform duration-300" style={{ background: category.gradient }}>
-                          <span className="text-2xl">{category.icon === 'Brain' ? '🧠' : category.icon === 'Code' ? '🐍' : '📚'}</span>
+                          <span className="text-2xl">{CATEGORY_EMOJI[category.id] ?? '📚'}</span>
                         </div>
                         <h3 className="font-semibold text-white mb-2 group-hover:text-electric-purple transition-colors">{category.name}</h3>
                         <p className="text-charcoal-300 text-sm mb-4 line-clamp-2">{category.shortDescription}</p>

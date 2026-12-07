@@ -5,8 +5,8 @@ type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'destructiv
 type ButtonSize = 'sm' | 'md' | 'lg' | 'xl';
 
 interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'size'> {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'outline' | 'destructive';
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   isLoading?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
@@ -33,7 +33,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     
     const variants: Record<string, string> = {
       primary: 'bg-gradient-to-r from-electric-purple to-electric-violet text-white hover:from-electric-violet hover:to-electric-indigo focus:ring-electric-purple/50 shadow-lg shadow-electric-purple/20',
-      secondary: 'bg-charcoal-500/50 text-white border border-white/10 hover:bg-charcoal-400/50 hover:border-white/20 focus:ring-white/20',
+      secondary: 'bg-charcoal-500/50 text-white border border-white/10 hover:bg-charcoal-500/80 hover:border-white/20 focus:ring-white/20',
       ghost: 'text-charcoal-100 hover:bg-charcoal-500/50 focus:ring-electric-purple/50',
       outline: 'border-2 border-electric-purple/50 text-electric-purple hover:bg-electric-purple/10 focus:ring-electric-purple/50',
       destructive: 'bg-red-600/50 text-white border border-red-500/20 hover:bg-red-600 hover:border-red-500/30 focus:ring-red-500/50',

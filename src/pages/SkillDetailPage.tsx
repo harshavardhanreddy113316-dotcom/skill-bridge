@@ -1,13 +1,13 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Clock, Target, Users, CheckCircle, Book, Zap, Shield, ExternalLink, Brain, Code, Globe, BarChart3, Palette, Smartphone, Terminal, Cloud, Cpu, Gamepad2, Link2 } from 'lucide-react';
-import { skillCategories, getSkillCategory } from '../data/skillCategories';
+import { BookOpen, Clock, Users, CheckCircle, Book, Zap, Shield, Brain, Code, Globe, BarChart3, Palette, Smartphone, Terminal, Cloud, Cpu, Gamepad2, Link2 } from 'lucide-react';
+import { getSkillCategory } from '../data/skillCategories';
 import { getRoadmap } from '../data/roadmaps';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/Card';
-import { Badge, DifficultyBadge, ResourceTypeBadge } from '../components/ui/Badge';
+import { Badge, DifficultyBadge } from '../components/ui/Badge';
 import { Progress } from '../components/ui/Progress';
-import { cn, formatDuration } from '../utils/helpers';
+import { formatDuration } from '../utils/helpers';
 
 const DETAILED_CATEGORIES = new Set(['python','web-dev','ai-ml']);
 
@@ -74,6 +74,7 @@ export function SkillDetailPage() {
                 </div>
               </div>
 
+              <h1 className="font-display text-3xl md:text-4xl font-bold text-white mb-3">{category.name}</h1>
               <p className="text-charcoal-200 text-lg leading-relaxed mb-6">{category.description}</p>
 
               {!DETAILED_CATEGORIES.has(category.id) && (

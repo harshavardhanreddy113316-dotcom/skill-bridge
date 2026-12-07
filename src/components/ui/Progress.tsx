@@ -106,7 +106,7 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
     <div className={cn('relative inline-flex items-center justify-center', className)} style={{ width: size, height: size }}>
       <svg width={size} height={size} className="transform -rotate-90">
         <circle
-          className="text-charcoal-500/50"
+          className="text-charcoal-300"
           strokeWidth={strokeWidth}
           stroke="currentColor"
           fill="none"

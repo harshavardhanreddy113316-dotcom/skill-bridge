@@ -13,7 +13,7 @@ SkillBridge is a frontend learning-roadmap prototype that helps users discover t
 - **Topic learning pages** with tabs for learning goals, resources, books, practice, and project ideas
 - **Progress tracking** (topic/node completion, dashboard stats, learning hours)
 - **Saved resources/books** (bookmark and manage saved items)
-- **Settings** (profile/preferences, theme preference, export/clear local data)
+- **Settings** (profile/preferences, appearance status, export/clear local data)
 - **LocalStorage persistence** for profile, progress, and saved items (no account required)
 - **Responsive dark UI** with a consistent charcoal/purple visual style
 

@@ -1,19 +1,44 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/Card';
-import { Input } from '../components/ui/Input';
+import { Checkbox } from '../components/ui/Input';
 import { cn } from '../utils/helpers';
+import type { LearningGoal } from '../types';
+
+const GOAL_OPTIONS: { value: LearningGoal; label: string }[] = [
+  { value: 'career-switch', label: 'Career switch' },
+  { value: 'skill-upgrade', label: 'Skill upgrade' },
+  { value: 'personal-project', label: 'Personal project' },
+  { value: 'academic', label: 'Academic' },
+  { value: 'freelancing', label: 'Freelancing' },
+  { value: 'exploration', label: 'Exploration' },
+];
 
 export function SettingsPage() {
   const { state, actions } = useApp();
   const [activeSection, setActiveSection] = useState<'profile' | 'preferences' | 'data' | 'appearance'>('profile');
+  const [savedMessage, setSavedMessage] = useState(false);
   const [formData, setFormData] = useState({
-    name: state.userProfile?.learningGoals.join(', ') || '',
+    goals: state.userProfile?.learningGoals ?? ([] as LearningGoal[]),
     experienceLevel: state.userProfile?.experienceLevel || 'beginner',
     timeCommitment: state.userProfile?.timeCommitment || '1hour',
     learningPreference: state.userProfile?.learningPreference || 'balanced',
   });
+
+  // The profile arrives asynchronously from localStorage after the first
+  // render, so hydrate the editable form when it becomes available.
+  useEffect(() => {
+    const profile = state.userProfile;
+    if (!profile) return;
+    // eslint-disable-next-line react/set-state-in-effect -- profile is hydrated from localStorage after mount
+    setFormData({
+      goals: profile.learningGoals,
+      experienceLevel: profile.experienceLevel,
+      timeCommitment: profile.timeCommitment,
+      learningPreference: profile.learningPreference,
+    });
+  }, [state.userProfile]);
 
   const sections = [
     { id: 'profile', label: 'Profile', icon: '👤' },
@@ -26,11 +51,13 @@ export function SettingsPage() {
     e.preventDefault();
     if (state.userProfile) {
       actions.updateUserProfile({
-        learningGoals: formData.name.split(',').map(s => s.trim()).filter(Boolean) as import('../types').LearningGoal[],
+        learningGoals: formData.goals,
         experienceLevel: formData.experienceLevel,
         timeCommitment: formData.timeCommitment,
         learningPreference: formData.learningPreference,
       });
+      setSavedMessage(true);
+      window.setTimeout(() => setSavedMessage(false), 2500);
     }
   };
 
@@ -108,14 +135,34 @@ export function SettingsPage() {
                     <CardDescription>Update your learning profile and goals</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    <div className="grid sm:grid-cols-2 gap-6">
-                      <Input
-                        label="Learning Goals"
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        placeholder="e.g., Become a Full-Stack Developer, Learn AI/ML"
-                        helperText="Comma-separated list of your learning goals"
-                      />
+                    <div>
+                      <p className="block text-sm font-medium text-charcoal-100 mb-2">Learning Goals</p>
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        {GOAL_OPTIONS.map((goal) => (
+                          <div
+                            key={goal.value}
+                            className={cn(
+                              'rounded-xl border px-4 py-3 transition-colors',
+                              formData.goals.includes(goal.value)
+                                ? 'border-electric-purple/50 bg-electric-purple/10'
+                                : 'border-white/10 bg-charcoal-500/20 hover:border-white/20'
+                            )}
+                          >
+                            <Checkbox
+                              label={goal.label}
+                              checked={formData.goals.includes(goal.value)}
+                              onChange={() =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  goals: prev.goals.includes(goal.value)
+                                    ? prev.goals.filter((value) => value !== goal.value)
+                                    : [...prev.goals, goal.value],
+                                }))
+                              }
+                            />
+                          </div>
+                        ))}
+                      </div>
                     </div>
                     <div className="grid sm:grid-cols-2 gap-6">
                       <select
@@ -158,9 +205,10 @@ export function SettingsPage() {
                         ))}
                       </div>
                     </div>
-                    <Button type="submit" className="w-full sm:w-auto">
-                      Save Changes
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button type="submit">Save Changes</Button>
+                      {savedMessage && <span className="text-sm text-emerald-400">Changes saved</span>}
+                    </div>
                   </CardContent>
                 </form>
               </Card>
@@ -188,33 +236,17 @@ export function SettingsPage() {
               <Card variant="glass" padding="lg">
                 <CardHeader>
                   <CardTitle>Appearance</CardTitle>
-                  <CardDescription>Choose your preferred theme.</CardDescription>
+                  <CardDescription>SkillBridge currently uses a single, carefully tuned dark theme.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-6">
-                  <div>
-                    <h4 className="font-medium text-white mb-4">Theme</h4>
-                    <div className="grid grid-cols-2 gap-4">
-                      {(['dark', 'light'] as const).map(theme => (
-                        <button
-                          key={theme}
-                          onClick={() => {
-                            localStorage.setItem('theme', theme);
-                            if (theme === 'dark') document.documentElement.classList.add('dark');
-                            else document.documentElement.classList.remove('dark');
-                          }}
-                          className={cn(
-                            'p-4 rounded-xl border-2 transition-all text-center',
-                            (typeof document !== 'undefined' && ((theme === 'dark') === document.documentElement.classList.contains('dark')))
-                              ? 'border-electric-purple/50 bg-electric-purple/10'
-                              : 'border-white/10 hover:border-electric-purple/30'
-                          )}
-                        >
-                          <span className="capitalize text-white">{theme}</span>
-                        </button>
-                      ))}
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between gap-4 p-4 rounded-xl border-2 border-electric-purple/50 bg-electric-purple/10">
+                    <div>
+                      <p className="font-medium text-white">Dark theme</p>
+                      <p className="text-sm text-charcoal-300">Charcoal background with violet accents.</p>
                     </div>
-                    <p className="text-sm text-charcoal-400 mt-3">Theme preference is saved on this device.</p>
+                    <span className="text-xs font-medium px-2 py-1 rounded-full bg-electric-purple/20 text-electric-purple">Active</span>
                   </div>
+                  <p className="text-sm text-charcoal-400">A light theme is planned but is not included in this prototype yet.</p>
                 </CardContent>
               </Card>
             )}
@@ -231,10 +263,10 @@ export function SettingsPage() {
                       <div className="p-4 bg-charcoal-500/30 rounded-xl">
                         <h4 className="font-medium text-white mb-2">What's Stored</h4>
                         <ul className="space-y-1 text-sm text-charcoal-300">
-                          <li>â€¢ Learning progress & completion status</li>
-                          <li>â€¢ Saved resources & bookmarks</li>
-                          <li>â€¢ User profile & preferences</li>
-                          <li>â€¢ Onboarding responses</li>
+                          <li>• Learning progress & completion status</li>
+                          <li>• Saved resources & bookmarks</li>
+                          <li>• User profile & preferences</li>
+                          <li>• Onboarding responses</li>
                         </ul>
                       </div>
                       <div className="p-4 bg-charcoal-500/30 rounded-xl">
