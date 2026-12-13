@@ -65,7 +65,7 @@ export function ExplorePage() {
               Explore skills. <span className="text-gradient">Build your path.</span>
             </h1>
             <p className="text-charcoal-300 text-lg max-w-2xl">
-              Pick a domain, follow a structured roadmap, and learn with curated free resources, books, and real projects.
+              Pick a domain, follow a structured roadmap, and learn with curated resources, books, and project ideas.
             </p>
           </div>
 
@@ -74,6 +74,7 @@ export function ExplorePage() {
               <div className="flex-1">
                 <Input
                   placeholder="Search skills, topics, or technologies..."
+                  aria-label="Search skills"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   leftIcon={<Search className="w-5 h-5" />}
@@ -82,6 +83,7 @@ export function ExplorePage() {
               <div className="relative">
                 <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-charcoal-300" />
                 <select
+                  aria-label="Filter skills by difficulty"
                   value={selectedDifficulty}
                   onChange={(e) => setSelectedDifficulty(e.target.value as typeof selectedDifficulty)}
                   className="input-field pl-10 pr-10 appearance-none bg-[url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 fill=%27none%27 viewBox=%270 0 20 20%27%3E%3Cpath stroke=%27%236b7280%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%271.5%27 d=%27M6 8l4 4 4-4%27/%3E%3C/svg%3E')] bg-right-3 bg-no-repeat"
@@ -109,7 +111,7 @@ export function ExplorePage() {
           {filteredCategories.length === 0 ? (
             <Card variant="glass" padding="xl" className="text-center">
               <Search className="w-12 h-12 text-charcoal-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-white mb-2">No skills found</h3>
+              <h2 className="text-xl font-semibold text-white mb-2">No skills found</h2>
               <p className="text-charcoal-300">Try adjusting your search or filters</p>
             </Card>
           ) : (
@@ -127,7 +129,7 @@ export function ExplorePage() {
                         <DifficultyBadge difficulty={category.difficulty} showIcon={false} />
                       </div>
                     </div>
-                    <h3 className="font-semibold text-white mb-2 group-hover:text-electric-purple transition-colors">{category.name}</h3>
+                    <h2 className="font-semibold text-white mb-2 group-hover:text-electric-purple transition-colors">{category.name}</h2>
                     <p className="text-charcoal-300 text-sm mb-4 line-clamp-2">{category.shortDescription}</p>
                     <div className="flex items-center gap-2 flex-wrap mb-4">
                       {category.skillsCovered.slice(0, 3).map((skill, i) => (

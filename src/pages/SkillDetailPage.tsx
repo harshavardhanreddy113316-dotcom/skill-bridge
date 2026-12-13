@@ -1,12 +1,11 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { BookOpen, Clock, Users, CheckCircle, Book, Zap, Shield, Brain, Code, Globe, BarChart3, Palette, Smartphone, Terminal, Cloud, Cpu, Gamepad2, Link2 } from 'lucide-react';
+import { BookOpen, Clock, CheckCircle, Book, Zap, Shield, Brain, Code, Globe, BarChart3, Palette, Smartphone, Terminal, Cloud, Cpu, Gamepad2, Link2 } from 'lucide-react';
 import { getSkillCategory } from '../data/skillCategories';
 import { getRoadmap } from '../data/roadmaps';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/Card';
 import { Badge, DifficultyBadge } from '../components/ui/Badge';
-import { Progress } from '../components/ui/Progress';
 import { formatDuration } from '../utils/helpers';
 
 const DETAILED_CATEGORIES = new Set(['python','web-dev','ai-ml']);
@@ -47,6 +46,18 @@ export function SkillDetailPage() {
 
   const totalHours = roadmap.reduce((sum, node) => sum + node.estimatedHours, 0);
   const totalTopics = roadmap.reduce((sum, node) => sum + node.topics.length, 0);
+  const roadmapProjects = roadmap.flatMap((node) =>
+    node.topics.flatMap((topic) =>
+      topic.projectIdeas.map((project) => ({ ...project, topicId: topic.id, topicTitle: topic.title }))
+    )
+  );
+  const bookMap = new Map<string, { book: (typeof roadmap)[number]['topics'][number]['books'][number]; topicId: string }>();
+  roadmap.forEach((node) => node.topics.forEach((topic) => {
+    topic.books.forEach((book) => {
+      if (!bookMap.has(book.id)) bookMap.set(book.id, { book, topicId: topic.id });
+    });
+  }));
+  const roadmapBooks = Array.from(bookMap.values()).slice(0, 3);
 
   return (
     <div className="min-h-screen bg-obsidian-500 pt-20">
@@ -178,19 +189,25 @@ export function SkillDetailPage() {
                 <CardDescription>Real-world projects to build your portfolio</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {['Beginner', 'Intermediate', 'Advanced'].map((level) => (
-                    <div key={level}>
-                      <h4 className="font-medium text-white mb-2 capitalize">{level} Projects</h4>
-                      <div className="flex flex-wrap gap-2">
-                        {['Project 1', 'Project 2', 'Project 3'].map((proj, i) => (
-                          <Badge key={`${level}-${i}`} variant="outline">{proj}</Badge>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent            >
+                {roadmapProjects.length > 0 ? (
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    {roadmapProjects.slice(0, 6).map((project) => (
+                      <Link key={project.id} to={`/learn/${category.id}/${project.topicId}`} className="block">
+                        <div className="h-full p-4 rounded-xl bg-charcoal-500/30 border border-white/10 hover:border-electric-purple/40 transition-colors">
+                          <div className="flex items-center gap-2 flex-wrap mb-2">
+                            <h3 className="font-medium text-white">{project.title}</h3>
+                            <DifficultyBadge difficulty={project.difficulty} showIcon={false} />
+                          </div>
+                          <p className="text-sm text-charcoal-300 mb-2">{project.description}</p>
+                          <p className="text-xs text-charcoal-400">{formatDuration(project.estimatedHours)} • From {project.topicTitle}</p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-charcoal-300">Project briefs are not available for this preview track yet. Explore the Python, Web Development, or AI/ML tracks for detailed projects.</p>
+                )}
+              </CardContent>
             </Card>
           </div>
 
@@ -208,14 +225,13 @@ export function SkillDetailPage() {
                     <div key={node.id} className="group">
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
-                          <span className="w-6 h-6 rounded-full bg-electric-purple/20 text-electric-purple text-xs font-medium flex items-center justify-center">
+                          <span className="w-6 h-6 rounded-full bg-electric-purple/20 text-purple-200 text-xs font-medium flex items-center justify-center">
                             {i + 1}
                           </span>
                           <span className="font-medium text-white">{node.title}</span>
                         </div>
                         <Badge variant="outline" size="sm">{formatDuration(node.estimatedHours)}</Badge>
                       </div>
-                      <Progress value={0} size="sm" variant="purple" className="opacity-50 group-hover:opacity-100 transition-opacity" />
                       <p className="text-xs text-charcoal-300 mt-1">{node.topics.length} topics • {node.description}</p>
                     </div>
                   ))}
@@ -238,64 +254,47 @@ export function SkillDetailPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3">
-                  {['Clean Code', 'Design Patterns', 'System Design'].map((book, i) => (
-                    <div key={i} className="flex items-start gap-3 p-3 bg-charcoal-500/30 rounded-xl group hover:bg-charcoal-500/50 transition-colors">
-                      <div className="w-10 h-14 rounded bg-gradient-to-br" style={{ background: category.gradient }} />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-white truncate">{book}</p>
-                        <p className="text-xs text-charcoal-300">Recommended for {category.name}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                {roadmapBooks.length > 0 ? (
+                  <div className="space-y-3">
+                    {roadmapBooks.map(({ book, topicId }) => (
+                      <Link key={book.id} to={`/learn/${category.id}/${topicId}`} className="block">
+                        <div className="flex items-start gap-3 p-3 bg-charcoal-500/30 rounded-xl group hover:bg-charcoal-500/50 transition-colors">
+                          <div className="w-10 h-14 rounded flex-shrink-0" style={{ background: `linear-gradient(135deg, ${book.coverColor}, ${book.coverColor}dd)` }} />
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-white truncate">{book.title}</p>
+                            <p className="text-xs text-charcoal-300 truncate">{book.author}</p>
+                            <p className="text-xs text-charcoal-400 mt-1">
+                              {book.priceType === 'free' ? 'Free' : book.priceType === 'library' ? 'Library' : book.price ?? 'Paid'}
+                            </p>
+                          </div>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-charcoal-300">Book recommendations are not available for this preview track yet.</p>
+                )}
                 <div className="mt-4 text-center">
                   <Link to={`/roadmaps/${category.id}`}>
                     <Button variant="outline" fullWidth size="sm">
-                      View All Books in Roadmap
+                      View Roadmap Details
                     </Button>
                   </Link>
                 </div>
               </CardContent>
             </Card>
 
-            <Card variant="glass" padding="lg" className="sticky top-24" style={{ top: '640px' }}>
+            <Card variant="glass" padding="lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-sky-400" />
-                  Learning Community
+                  <Shield className="w-5 h-5 text-sky-400" />
+                  Prototype Scope
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3 p-3 bg-charcoal-500/30 rounded-xl">
-                    <div className="w-10 h-10 rounded-full bg-electric-purple/20 flex items-center justify-center">
-                      <BookOpen className="w-5 h-5 text-electric-purple" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-white">Study Groups</p>
-                      <p className="text-xs text-charcoal-300">Join learners on the same path</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 bg-charcoal-500/30 rounded-xl">
-                    <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center">
-                      <Zap className="w-5 h-5 text-emerald-400" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-white">Project Showcases</p>
-                      <p className="text-xs text-charcoal-300">Share and discover projects</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 bg-charcoal-500/30 rounded-xl">
-                    <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">
-                      <Shield className="w-5 h-5 text-amber-400" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-white">Mentor Matching</p>
-                      <p className="text-xs text-charcoal-300">Connect with experienced developers</p>
-                    </div>
-                  </div>
-                </div>
+                <p className="text-sm text-charcoal-300 leading-relaxed">
+                  SkillBridge is a local-first learning prototype. Study groups, project showcases, mentor matching, accounts, and cloud sync are not included.
+                </p>
               </CardContent>
             </Card>
           </div>

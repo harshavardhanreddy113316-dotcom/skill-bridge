@@ -64,7 +64,7 @@ skillbridge/
 ## Getting Started
 
 ### Prerequisites
-- Node.js (LTS recommended)
+- Node.js `^20.19.0` or `>=22.12.0` (required by Vite 8)
 - npm
 
 ### Install
@@ -87,18 +87,31 @@ npm run build
 npm run preview
 ```
 
-### Lint (if needed)
+### Lint
 ```bash
 npm run lint
 ```
 
+There is no `test` script because this prototype does not include an automated test suite. TypeScript validation runs as part of `npm run build`.
+
+## Deployment Notes
+
+This app uses client-side routing (`BrowserRouter`). A static host must serve `index.html` for unknown paths (an SPA fallback/rewrite), otherwise direct visits to routes such as `/roadmaps/python` will return a host-level 404. The production files are written to `dist/` by `npm run build`; no environment variables or backend services are required.
+
+If the site is hosted from a subpath rather than the domain root, Vite's `base` and the router's `basename` must be configured together before building.
+
+Production source maps are disabled so deployed builds do not expose the full TypeScript source.
+
 ## Current Prototype Limitations
 
-- No backend, authentication, or cloud sync (data is stored in browser LocalStorage)
-- No automated test suite configured yet
-- Only 3 tracks have detailed content (other tracks are preview/intro)
-- Some content is demo/prototype content and can be expanded further
-- Bundle size warning may appear during build (non-blocking)
+- No backend, authentication, cloud sync, community features, or mentor matching
+- No automated test suite or CI workflow configured
+- Only Python, Web Development, and AI/ML have detailed content; nine other categories are clearly labeled preview roadmaps
+- Roadmap content is static; goals and preferences do not generate unique roadmaps
+- Progress is limited to one browser profile (LocalStorage), with JSON export but no import
+- Some curated external links can change or block automated checks; links were checked during preparation but are not monitored at runtime
+- The build may report a large-chunk warning; it is non-blocking
+- No license file is included; choose and add a license before public distribution if needed
 
 ## Future Development Plans
 
@@ -111,8 +124,13 @@ npm run lint
 
 ## Local Demo Notes
 
-- The app is local-first: your progress/bookmarks are saved in your browser.
-- To reset local data, use the **Settings** page (Clear All Data / Reset options).
+- The app is local-first: your profile, progress, and bookmarks are saved in your browser under `skillbridge-state`.
+- Use **Settings → Data & Privacy** to export your data, clear all local data, or reset onboarding.
+- Resetting a roadmap clears its learning progress but keeps saved resources and books.
+
+## GitHub Readiness
+
+The repository already ignores `node_modules/`, `dist/`, local environment files, logs, coverage, caches, and TypeScript build info. No secrets or environment variables are required by the current source. Before publishing, review the tracked files, add a license if desired, and commit intentionally; deployment is a separate step and requires an SPA fallback as described above.
 
 ## License
 

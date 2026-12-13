@@ -17,6 +17,15 @@ export function formatDuration(hours: number): string {
   return remainingHours > 0 ? `${days}d ${remainingHours}h` : `${days}d`;
 }
 
+export function getCurrentStreak(streakDays = 0, lastActiveDate?: string): number {
+  if (!lastActiveDate || streakDays <= 0) return 0;
+  const last = Date.parse(lastActiveDate);
+  const now = Date.parse(new Date().toISOString().slice(0, 10));
+  if (Number.isNaN(last) || Number.isNaN(now)) return 0;
+  const days = Math.floor((now - last) / 86_400_000);
+  return days >= 0 && days <= 1 ? streakDays : 0;
+}
+
 export function formatDate(dateString: string): string {
   const date = new Date(dateString);
   return date.toLocaleDateString('en-US', {

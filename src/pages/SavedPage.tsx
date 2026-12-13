@@ -97,6 +97,7 @@ export function SavedPage() {
           <div className="relative mb-6">
             <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-charcoal-300" />
             <select
+              aria-label="Filter saved items by skill"
               value={filterSkill}
               onChange={(e) => setFilterSkill(e.target.value)}
               className="input-field pl-10 pr-10 appearance-none bg-[url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 fill=%27none%27 viewBox=%270 0 20 20%27%3E%3Cpath stroke=%27%236b7280%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%271.5%27 d=%27M6 8l4 4 4-4%27/%3E%3C/svg%3E')] bg-right-3 bg-no-repeat w-auto"
@@ -113,7 +114,7 @@ export function SavedPage() {
           filteredResources.length === 0 ? (
             <Card variant="glass" padding="xl" className="text-center">
               <Bookmark className="w-12 h-12 text-charcoal-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-white mb-2">No saved resources</h3>
+              <h2 className="text-xl font-semibold text-white mb-2">No saved resources</h2>
               <p className="text-charcoal-300 mb-6">Save resources from topic pages to see them here.</p>
               <Link to="/explore">
                 <Button variant="primary" leftIcon={<BookOpen className="w-4 h-4" />}>
@@ -131,7 +132,7 @@ export function SavedPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 mb-2">
-                        <h4 className="font-semibold text-white truncate">{resource.name}</h4>
+                        <h2 className="font-semibold text-white truncate">{resource.name}</h2>
                         <ResourceTypeBadge type={resource.type} isFree={resource.isFree} isFreemium={resource.isFreemium} />
                         {skill && <Badge variant="purple" size="sm">{skill.name}</Badge>}
                       </div>
@@ -148,11 +149,15 @@ export function SavedPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-2 rounded-lg bg-charcoal-500/50 text-charcoal-300 hover:text-white hover:bg-electric-purple/20 transition-colors"
-                        aria-label="Open resource"
+                        aria-label={`Open ${resource.name}`}
                       >
                         <ExternalLink className="w-4 h-4" />
                       </a>
-                      <Link to={`/learn/${saved.skillId}/${saved.topicId}`} className="p-2 rounded-lg bg-charcoal-500/50 text-charcoal-300 hover:text-white hover:bg-electric-purple/20 transition-colors">
+                      <Link
+                        to={`/learn/${saved.skillId}/${saved.topicId}`}
+                        className="p-2 rounded-lg bg-charcoal-500/50 text-charcoal-300 hover:text-white hover:bg-electric-purple/20 transition-colors"
+                        aria-label={`View topic for ${resource.name}`}
+                      >
                         <BookOpen className="w-4 h-4" />
                       </Link>
                       <button
@@ -172,7 +177,7 @@ export function SavedPage() {
           filteredBooks.length === 0 ? (
             <Card variant="glass" padding="xl" className="text-center">
               <Book className="w-12 h-12 text-charcoal-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-white mb-2">No saved books</h3>
+              <h2 className="text-xl font-semibold text-white mb-2">No saved books</h2>
               <p className="text-charcoal-300 mb-6">Save books from topic pages to see them here.</p>
               <Link to="/explore">
                 <Button variant="primary" leftIcon={<BookOpen className="w-4 h-4" />}>
@@ -188,7 +193,7 @@ export function SavedPage() {
                     <div className="w-20 h-28 rounded-xl flex-shrink-0" style={{ background: `linear-gradient(135deg, ${book.coverColor}, ${book.coverColor}dd)` }} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 mb-2">
-                        <h4 className="font-semibold text-white truncate">{book.title}</h4>
+                        <h2 className="font-semibold text-white truncate">{book.title}</h2>
                         <Badge variant={book.priceType === 'free' ? 'success' : book.priceType === 'library' ? 'info' : 'outline'} size="sm">
                           {book.priceType === 'free' ? 'Free' : book.priceType === 'library' ? 'Library' : 'Paid'}
                         </Badge>
@@ -215,7 +220,11 @@ export function SavedPage() {
                             Purchase
                           </a>
                         )}
-                        <Link to={`/learn/${saved.skillId}/${saved.topicId}`} className="p-2 rounded-lg bg-charcoal-500/50 text-charcoal-300 hover:text-white hover:bg-electric-purple/20 transition-colors">
+                        <Link
+                          to={`/learn/${saved.skillId}/${saved.topicId}`}
+                          className="p-2 rounded-lg bg-charcoal-500/50 text-charcoal-300 hover:text-white hover:bg-electric-purple/20 transition-colors"
+                          aria-label={`View topic for ${book.title}`}
+                        >
                           <BookOpen className="w-4 h-4" />
                         </Link>
                         <button

@@ -13,7 +13,7 @@ const steps = [
   { id: 'experience', title: 'Experience Level', description: 'What is your current experience level?' },
   { id: 'goals', title: 'Learning Goals', description: 'What are you hoping to achieve?' },
   { id: 'preferences', title: 'Preferences', description: 'How do you prefer to learn?' },
-  { id: 'complete', title: 'All Set!', description: 'We\'ll create your personalized roadmap.' },
+  { id: 'complete', title: 'All Set!', description: 'We\'ll save your learning profile and open the roadmap catalog.' },
 ];
 
 const experienceLevels = [
@@ -118,10 +118,10 @@ export function OnboardingPage() {
               <BookOpen className="w-8 h-8 text-white" />
             </div>
             <h1 className="font-display text-4xl lg:text-5xl font-bold text-white mb-4">
-              Let's personalize your learning journey
+              Let's set up your learning profile
             </h1>
             <p className="text-charcoal-300 text-lg">
-              Answer a few questions and we'll create a custom roadmap tailored to your goals.
+              Answer a few questions to save your interests, experience, goals, and preferences.
             </p>
           </div>
 
@@ -267,7 +267,7 @@ export function OnboardingPage() {
                   <Check className="w-10 h-10 text-emerald-400" />
                 </div>
                 <h3 className="font-display text-2xl font-bold text-white mb-2">You're all set!</h3>
-                <p className="text-charcoal-300 mb-8">We'll create your personalized learning roadmap based on:</p>
+                <p className="text-charcoal-300 mb-8">We'll save this learning profile. Your choices help surface relevant tracks, but the roadmaps themselves are static:</p>
                 <div className="grid sm:grid-cols-2 gap-4 text-left">
                   <div className="p-4 bg-charcoal-500/30 rounded-xl">
                     <p className="font-medium text-white mb-1">{formData.interests.length} interest(s) selected</p>
@@ -306,7 +306,7 @@ export function OnboardingPage() {
                 (currentStep === 2 && formData.learningGoals.length === 0)
               }
             >
-              {isLastStep ? 'Create My Roadmap' : 'Continue'}
+              {isLastStep ? 'Save & Browse Roadmaps' : 'Continue'}
             </Button>
           </div>
         </div>

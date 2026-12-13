@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { Header } from './components/layout/Header';
@@ -41,7 +41,7 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
     );
   }
   if (state.userProfile) {
-    return <Navigate to="/learning" replace />;
+    return <Navigate to="/roadmaps" replace />;
   }
   return <>{children}</>;
 }
@@ -118,23 +118,6 @@ function AppContent() {
 }
 
 function App() {
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('theme') || 'dark';
-    if (savedTheme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-
-    const handleThemeToggle = () => {
-      const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('theme', isDark ? 'dark' : 'light');
-    };
-
-    document.addEventListener('toggle-theme', handleThemeToggle);
-    return () => document.removeEventListener('toggle-theme', handleThemeToggle);
-  }, []);
-
   return (
     <AppProvider>
       <AppContent />

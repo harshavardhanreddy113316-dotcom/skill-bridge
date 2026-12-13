@@ -15,12 +15,18 @@ const GOAL_OPTIONS: { value: LearningGoal; label: string }[] = [
   { value: 'exploration', label: 'Exploration' },
 ];
 
+const normalizeGoals = (goals: LearningGoal[] | undefined): LearningGoal[] =>
+  (goals ?? []).filter((goal): goal is LearningGoal =>
+    GOAL_OPTIONS.some((option) => option.value === goal)
+  );
+
 export function SettingsPage() {
   const { state, actions } = useApp();
   const [activeSection, setActiveSection] = useState<'profile' | 'preferences' | 'data' | 'appearance'>('profile');
   const [savedMessage, setSavedMessage] = useState(false);
+  const [goalError, setGoalError] = useState('');
   const [formData, setFormData] = useState({
-    goals: state.userProfile?.learningGoals ?? ([] as LearningGoal[]),
+    goals: normalizeGoals(state.userProfile?.learningGoals),
     experienceLevel: state.userProfile?.experienceLevel || 'beginner',
     timeCommitment: state.userProfile?.timeCommitment || '1hour',
     learningPreference: state.userProfile?.learningPreference || 'balanced',
@@ -33,7 +39,7 @@ export function SettingsPage() {
     if (!profile) return;
     // eslint-disable-next-line react/set-state-in-effect -- profile is hydrated from localStorage after mount
     setFormData({
-      goals: profile.learningGoals,
+      goals: normalizeGoals(profile.learningGoals),
       experienceLevel: profile.experienceLevel,
       timeCommitment: profile.timeCommitment,
       learningPreference: profile.learningPreference,
@@ -49,6 +55,11 @@ export function SettingsPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.goals.length === 0) {
+      setGoalError('Select at least one learning goal.');
+      return;
+    }
+    setGoalError('');
     if (state.userProfile) {
       actions.updateUserProfile({
         learningGoals: formData.goals,
@@ -95,7 +106,7 @@ export function SettingsPage() {
                   className={cn(
                     'w-full text-left p-3 rounded-xl transition-all duration-200 flex items-center gap-3',
                     activeSection === section.id
-                      ? 'bg-electric-purple/20 text-electric-purple border border-electric-purple/30'
+                      ? 'bg-electric-purple/20 text-purple-200 border border-electric-purple/30'
                       : 'text-charcoal-300 hover:text-white hover:bg-charcoal-500/50'
                   )}
                 >
@@ -106,7 +117,7 @@ export function SettingsPage() {
             </nav>
 
             <div className="mt-8 pt-8 border-t border-white/10">
-              <h4 className="font-medium text-white mb-3">Account</h4>
+              <h2 className="font-medium text-white mb-3">Account</h2>
               <p className="text-sm text-charcoal-300 mb-4">
                 You're using SkillBridge as a guest. All data is stored locally in your browser.
               </p>
@@ -135,8 +146,8 @@ export function SettingsPage() {
                     <CardDescription>Update your learning profile and goals</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    <div>
-                      <p className="block text-sm font-medium text-charcoal-100 mb-2">Learning Goals</p>
+                    <div role="group" aria-labelledby="learning-goals-label" aria-describedby={goalError ? 'learning-goals-error' : undefined}>
+                      <p id="learning-goals-label" className="block text-sm font-medium text-charcoal-100 mb-2">Learning Goals</p>
                       <div className="grid sm:grid-cols-2 gap-3">
                         {GOAL_OPTIONS.map((goal) => (
                           <div
@@ -151,32 +162,41 @@ export function SettingsPage() {
                             <Checkbox
                               label={goal.label}
                               checked={formData.goals.includes(goal.value)}
-                              onChange={() =>
+                              onChange={() => {
+                                setGoalError('');
                                 setFormData((prev) => ({
                                   ...prev,
                                   goals: prev.goals.includes(goal.value)
                                     ? prev.goals.filter((value) => value !== goal.value)
                                     : [...prev.goals, goal.value],
-                                }))
-                              }
+                                }));
+                              }}
                             />
                           </div>
                         ))}
                       </div>
+                      {goalError && <p id="learning-goals-error" role="alert" className="mt-2 text-sm text-red-400">{goalError}</p>}
                     </div>
                     <div className="grid sm:grid-cols-2 gap-6">
-                      <select
-                        value={formData.experienceLevel}
+                      <div>
+                        <label htmlFor="experience-level" className="block text-sm font-medium text-charcoal-100 mb-2">Experience Level</label>
+                        <select
+                          id="experience-level"
+                          value={formData.experienceLevel}
                         onChange={(e) => setFormData({ ...formData, experienceLevel: e.target.value as import('../types').ExperienceLevel })}
                         className="input-field appearance-none bg-[url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 fill=%27none%27 viewBox=%270 0 20 20%27%3E%3Cpath stroke=%27%236b7280%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%271.5%27 d=%27M6 8l4 4 4-4%27/%3E%3C/svg%3E')] bg-right-3 bg-no-repeat pr-10"
                       >
                         <option value="none">No Experience</option>
                         <option value="beginner">Beginner</option>
                         <option value="intermediate">Intermediate</option>
-                        <option value="advanced">Advanced</option>
-                      </select>
-                      <select
-                        value={formData.timeCommitment}
+                          <option value="advanced">Advanced</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="time-commitment" className="block text-sm font-medium text-charcoal-100 mb-2">Time Commitment</label>
+                        <select
+                          id="time-commitment"
+                          value={formData.timeCommitment}
                         onChange={(e) => setFormData({ ...formData, timeCommitment: e.target.value as import('../types').TimeCommitment })}
                         className="input-field appearance-none bg-[url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 fill=%27none%27 viewBox=%270 0 20 20%27%3E%3Cpath stroke=%27%236b7280%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%271.5%27 d=%27M6 8l4 4 4-4%27/%3E%3C/svg%3E')] bg-right-3 bg-no-repeat pr-10"
                       >
@@ -184,8 +204,9 @@ export function SettingsPage() {
                         <option value="1hour">1 hour/day</option>
                         <option value="2hours">2 hours/day</option>
                         <option value="3hours">3 hours/day</option>
-                        <option value="4hours+">4+ hours/day</option>
-                      </select>
+                          <option value="4hours+">4+ hours/day</option>
+                        </select>
+                      </div>
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-charcoal-100 mb-2">Learning Preference</label>
@@ -244,7 +265,7 @@ export function SettingsPage() {
                       <p className="font-medium text-white">Dark theme</p>
                       <p className="text-sm text-charcoal-300">Charcoal background with violet accents.</p>
                     </div>
-                    <span className="text-xs font-medium px-2 py-1 rounded-full bg-electric-purple/20 text-electric-purple">Active</span>
+                    <span className="text-xs font-medium px-2 py-1 rounded-full bg-electric-purple/20 text-purple-200">Active</span>
                   </div>
                   <p className="text-sm text-charcoal-400">A light theme is planned but is not included in this prototype yet.</p>
                 </CardContent>
@@ -261,7 +282,7 @@ export function SettingsPage() {
                   <CardContent className="space-y-4">
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div className="p-4 bg-charcoal-500/30 rounded-xl">
-                        <h4 className="font-medium text-white mb-2">What's Stored</h4>
+                        <h3 className="font-medium text-white mb-2">What's Stored</h3>
                         <ul className="space-y-1 text-sm text-charcoal-300">
                           <li>• Learning progress & completion status</li>
                           <li>• Saved resources & bookmarks</li>
@@ -270,7 +291,7 @@ export function SettingsPage() {
                         </ul>
                       </div>
                       <div className="p-4 bg-charcoal-500/30 rounded-xl">
-                        <h4 className="font-medium text-white mb-2">Storage Location</h4>
+                        <h3 className="font-medium text-white mb-2">Storage Location</h3>
                         <p className="text-sm text-charcoal-300">localStorage (browser)</p>
                         <p className="text-xs text-charcoal-400 mt-1">Data never leaves your device</p>
                       </div>
@@ -279,6 +300,7 @@ export function SettingsPage() {
                       <Button variant="destructive" onClick={() => {
                         if (confirm('This will delete all your progress, saved resources, and settings. Are you sure?')) {
                           localStorage.removeItem('skillbridge-state');
+                          localStorage.removeItem('theme');
                           window.location.reload();
                         }
                       }}>

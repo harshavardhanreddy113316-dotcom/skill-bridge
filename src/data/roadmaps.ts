@@ -192,7 +192,7 @@ const pythonTopics: Topic[] = [
     ],
     books: [
       createBook('py-test-book-1', 'Test-Driven Development with Python', 'Harry Percival', 'Learn TDD by building a real web application', 'intermediate', 'Practical TDD with real project', ['TDD', 'Django', 'Selenium', 'Mocking', 'CI/CD'], 'free', undefined, undefined, 'https://www.obeythetestinggoat.com/', '#3b82f6'),
-      createBook('py-test-book-2', 'Effective Testing with Python', 'Brian Okken', 'Modern testing with pytest', 'intermediate', 'pytest-focused practical guide', ['pytest', 'Fixtures', 'Mocking', 'Coverage', 'Plugins'], 'paid', '$35', 'https://pragprog.com/titles/bopytest/effective-testing-with-python/', undefined, '#3b82f6'),
+      createBook('py-test-book-2', 'Python Testing with pytest', 'Brian Okken', 'Modern testing with pytest', 'intermediate', 'pytest-focused practical guide', ['pytest', 'Fixtures', 'Mocking', 'Coverage', 'Plugins'], 'paid', '$35', 'https://pragprog.com/titles/bopytest/python-testing-with-pytest/', undefined, '#3b82f6'),
     ],
     practiceExercises: [
       createExercise('py-test-ex-1', 'Test Suite for Calculator', 'Write comprehensive tests for calculator module', 'coding', 'beginner', 60),
@@ -218,7 +218,7 @@ const pythonTopics: Topic[] = [
       createResource('py-web-1', 'FastAPI Official Tutorial', 'Best modern Python web framework tutorial', 'tutorial', 'https://fastapi.tiangolo.com/tutorial/', true, 'FastAPI'),
       createResource('py-web-2', 'Django Official Tutorial', 'Full-stack framework tutorial', 'tutorial', 'https://docs.djangoproject.com/en/stable/intro/tutorial01/', true, 'Django'),
       createResource('py-web-3', 'SQLAlchemy 2.0 Tutorial', 'Modern ORM tutorial', 'tutorial', 'https://docs.sqlalchemy.org/en/20/tutorial/', true, 'SQLAlchemy'),
-      createResource('py-web-4', 'TestDriven.io - FastAPI', 'Production-ready FastAPI guides', 'article', 'https://testdriven.io/fastapi/', true, 'TestDriven.io'),
+      createResource('py-web-4', 'TestDriven.io - FastAPI', 'Production-ready FastAPI guides', 'article', 'https://testdriven.io/blog/topics/fastapi/', true, 'TestDriven.io'),
     ],
     books: [
       createBook('py-web-book-1', 'Building APIs with FastAPI', 'Various Authors', 'Modern API development with FastAPI', 'intermediate', 'FastAPI is the future of Python web', ['FastAPI', 'Pydantic', 'SQLAlchemy', 'Auth', 'Testing', 'Docker'], 'free', undefined, undefined, 'https://fastapi.tiangolo.com/', '#3b82f6'),
@@ -542,7 +542,7 @@ const webDevTopics: Topic[] = [
       createResource('web-react-4', 'React Testing Library', 'User-centric testing', 'documentation', 'https://testing-library.com/docs/react-testing-library/intro/', true, 'Testing Library'),
     ],
     books: [
-      createBook('web-react-book-1', 'Fullstack React', 'Anthony Accomazzo et al.', 'Complete guide to React ecosystem', 'intermediate', 'Full-stack perspective with real projects', ['React', 'Redux', 'GraphQL', 'Testing', 'Deployment'], 'paid', '$50', 'https://www.fullstackreact.com/', undefined, '#ec4899'),
+      createBook('web-react-book-1', 'Fullstack React', 'Anthony Accomazzo et al.', 'Complete guide to React ecosystem', 'intermediate', 'Full-stack perspective with real projects', ['React', 'Redux', 'GraphQL', 'Testing', 'Deployment'], 'paid', '$50', 'https://www.newline.co/fullstack-react/', undefined, '#ec4899'),
       createBook('web-react-book-2', 'React Hooks in Action', 'John Larsen', 'Deep dive into hooks and patterns', 'intermediate', 'Hooks-focused, practical', ['Built-in Hooks', 'Custom Hooks', 'Patterns', 'Performance'], 'paid', '$40', 'https://www.manning.com/books/react-hooks-in-action', undefined, '#ec4899'),
     ],
     practiceExercises: [
@@ -602,7 +602,7 @@ const webDevTopics: Topic[] = [
       createResource('web-do-4', 'Kubernetes Basics', 'Official Kubernetes tutorials', 'tutorial', 'https://kubernetes.io/docs/tutorials/', true, 'Kubernetes'),
     ],
     books: [
-      createBook('web-do-book-1', 'Docker Deep Dive', 'Nigel Poulton', 'Comprehensive Docker guide', 'intermediate', 'Best Docker book for developers', ['Images', 'Containers', 'Compose', 'Swarm', 'Security'], 'paid', '$40', 'https://www.nigelpoulton.com/docker-deep-dive/', undefined, '#ec4899'),
+      createBook('web-do-book-1', 'Docker Deep Dive', 'Nigel Poulton', 'Comprehensive Docker guide', 'intermediate', 'Best Docker book for developers', ['Images', 'Containers', 'Compose', 'Swarm', 'Security'], 'paid', '$40', 'https://www.nigelpoulton.com/books/', undefined, '#ec4899'),
       createBook('web-do-book-2', 'Cloud Native DevOps with Kubernetes', 'Justin Domingus & John Arundel', 'Practical Kubernetes for developers', 'advanced', 'Developer-focused K8s', ['K8s', 'Helm', 'Operators', 'GitOps'], 'paid', '$50', 'https://www.oreilly.com/library/view/cloud-native-devops/9781492040750/', undefined, '#ec4899'),
     ],
     practiceExercises: [
@@ -655,10 +655,10 @@ const webDevTopics: Topic[] = [
     prerequisites: ['web-devops', 'web-testing'],
     resources: [
       createResource('web-cap-1', 'Indie Hackers', 'Learn from successful founders', 'article', 'https://www.indiehackers.com/', true, 'Indie Hackers'),
-      createResource('web-cap-2', 'Side Project Guide', 'Building and launching side projects', 'article', 'https://github.com/lucasviola/side-project-marketing', true, 'GitHub'),
+      createResource('web-cap-2', 'Awesome Side Projects', 'Curated resources for building and launching side projects', 'article', 'https://github.com/maxprilutskiy/awesome-side-project', true, 'GitHub'),
     ],
     books: [
-      createBook('web-cap-book-1', 'The Lean Startup', 'Eric Ries', 'Build-measure-learn methodology', 'intermediate', 'Product development philosophy', ['MVP', 'Validation', 'Metrics', 'Pivot'], 'paid', '$30', 'https://theleanstartup.com/', undefined, '#ec4899'),
+      createBook('web-cap-book-1', 'The Lean Startup', 'Eric Ries', 'Build-measure-learn methodology', 'intermediate', 'Product development philosophy', ['MVP', 'Validation', 'Metrics', 'Pivot'], 'paid', '$30', 'https://leanstartup.co/books/', undefined, '#ec4899'),
       createBook('web-cap-book-2', 'Zero to Sold', 'Arvid Kahl', 'Bootstrapping a SaaS business', 'intermediate', 'Practical founder advice', ['Idea', 'Build', 'Launch', 'Grow', 'Sell'], 'paid', '$35', 'https://zerotosold.com/', undefined, '#ec4899'),
     ],
     practiceExercises: [],
@@ -889,7 +889,7 @@ const aiMlTopics: Topic[] = [
     ],
     books: [
       createBook('ai-dl-book-1', 'Deep Learning', 'Goodfellow, Bengio, Courville', 'The theoretical bible of deep learning (free)', 'advanced', 'Comprehensive theory, free online', ['MLP', 'CNN', 'RNN', 'Optimization', 'Regularization', 'Generative'], 'free', undefined, undefined, 'https://www.deeplearningbook.org/', '#8b5cf6'),
-      createBook('ai-dl-book-2', 'Deep Learning with PyTorch', 'Stevens, Antiga, Viehmann', 'Practical PyTorch with medical imaging', 'intermediate', 'Code-first, real medical project', ['PyTorch', 'CNN', 'Medical Imaging', 'Deployment'], 'paid', '$50', 'https://pytorch.org/assets/deep-learning/Deep-Learning-with-PyTorch.pdf', undefined, '#8b5cf6'),
+      createBook('ai-dl-book-2', 'Deep Learning with PyTorch', 'Stevens, Antiga, Viehmann', 'Practical PyTorch with medical imaging', 'intermediate', 'Code-first, real medical project', ['PyTorch', 'CNN', 'Medical Imaging', 'Deployment'], 'paid', '$50', 'https://www.manning.com/books/deep-learning-with-pytorch', undefined, '#8b5cf6'),
       createBook('ai-dl-book-3', 'Hands-On Machine Learning (Géron)', 'Aurélien Géron', 'Also covers TensorFlow/Keras deeply', 'intermediate', 'Best practical TF/Keras guide', ['TF/Keras', 'CNN', 'RNN', 'Transformer', 'MLOps'], 'paid', '$60', 'https://www.oreilly.com/library/view/hands-on-machine-learning/9781098125967/', undefined, '#8b5cf6'),
     ],
     practiceExercises: [
@@ -915,7 +915,7 @@ const aiMlTopics: Topic[] = [
     resources: [
       createResource('ai-nlp-1', 'Hugging Face Course', 'Free comprehensive NLP course', 'course', 'https://huggingface.co/course', true, 'Hugging Face'),
       createResource('ai-nlp-2', 'The Illustrated Transformer', 'Jay Alammar\'s visual guide', 'article', 'https://jalammar.github.io/illustrated-transformer/', true, 'Jay Alammar'),
-      createResource('ai-nlp-3', 'LLM University (Cohere)', 'Free LLM fundamentals', 'course', 'https://docs.cohere.com/docs/llm-university', true, 'Cohere'),
+      createResource('ai-nlp-3', 'LLM University (Cohere)', 'Free LLM fundamentals', 'course', 'https://cohere.com/llmu', true, 'Cohere'),
       createResource('ai-nlp-4', 'Andrej Karpathy - GPT', 'Build GPT from scratch', 'video', 'https://www.youtube.com/watch?v=kCc8FmEb1nY', true, 'YouTube'),
     ],
     books: [
@@ -950,7 +950,7 @@ const aiMlTopics: Topic[] = [
       createResource('ai-cv-4', 'Learn OpenCV', 'OpenCV tutorials and courses', 'tutorial', 'https://learnopencv.com/', true, 'LearnOpenCV'),
     ],
     books: [
-      createBook('ai-cv-book-1', 'Computer Vision: Models, Learning, and Inference', 'Simon Prince', 'Free PDF - probabilistic CV approach', 'advanced', 'Unique probabilistic perspective', ['Geometry', 'Models', 'Inference', 'Tracking'], 'free', undefined, undefined, 'http://www.computervisionmodels.com/', '#8b5cf6'),
+      createBook('ai-cv-book-1', 'Computer Vision: Models, Learning, and Inference', 'Simon Prince', 'Free PDF - probabilistic CV approach', 'advanced', 'Unique probabilistic perspective', ['Geometry', 'Models', 'Inference', 'Tracking'], 'free', undefined, undefined, 'https://udlbook.github.io/cvbook/', '#8b5cf6'),
       createBook('ai-cv-book-2', 'Deep Learning for Vision Systems', 'Mohamed Elgendy', 'Practical CV with TensorFlow/Keras', 'advanced', 'Production-focused CV', ['CNN', 'Detection', 'Segmentation', 'GANs', 'Deployment'], 'paid', '$50', 'https://www.manning.com/books/deep-learning-for-vision-systems', undefined, '#8b5cf6'),
     ],
     practiceExercises: [
@@ -980,7 +980,7 @@ const aiMlTopics: Topic[] = [
       createResource('ai-mlops-4', 'Kubeflow Docs', 'ML on Kubernetes', 'documentation', 'https://www.kubeflow.org/docs/', true, 'Kubeflow'),
     ],
     books: [
-      createBook('ai-mlops-book-1', 'Machine Learning Engineering', 'Andriy Burkov', 'Concise MLOps guide', 'advanced', 'Short, practical, comprehensive', ['Lifecycle', 'Deployment', 'Monitoring', 'Scaling'], 'paid', '$40', 'https://mlbook.exposed/', undefined, '#8b5cf6'),
+      createBook('ai-mlops-book-1', 'Machine Learning Engineering', 'Andriy Burkov', 'Concise MLOps guide', 'advanced', 'Short, practical, comprehensive', ['Lifecycle', 'Deployment', 'Monitoring', 'Scaling'], 'paid', '$40', 'https://mlebook.com/', undefined, '#8b5cf6'),
       createBook('ai-mlops-book-2', 'Reliable Machine Learning', 'Kieran Taylor et al.', 'SRE principles for ML systems', 'advanced', 'Google SRE for ML', ['Reliability', 'Monitoring', 'Incidents', 'Automation'], 'paid', '$50', 'https://www.oreilly.com/library/view/reliable-machine-learning/9781098107910/', undefined, '#8b5cf6'),
     ],
     practiceExercises: [
@@ -1035,7 +1035,7 @@ const aiMlTopics: Topic[] = [
     prerequisites: ['ai-mlops', 'ai-generative'],
     resources: [
       createResource('ai-cap-1', 'Kaggle Competitions', 'Real-world ML problems', 'practice', 'https://www.kaggle.com/competitions', true, 'Kaggle'),
-      createResource('ai-cap-2', 'MLOps Community', 'Production ML practitioners', 'article', 'https://mlops.community/', true, 'MLOps Community'),
+      createResource('ai-cap-2', 'Awesome MLOps', 'Curated production ML and MLOps resources', 'article', 'https://github.com/visenger/awesome-mlops', true, 'GitHub'),
     ],
     books: [
       createBook('ai-cap-book-1', 'Building Machine Learning Powered Applications', 'Emmanuel Ameisen', 'Product-focused ML development', 'advanced', 'From idea to production', ['Product', 'Data', 'Model', 'Deploy', 'Monitor'], 'paid', '$50', 'https://www.oreilly.com/library/view/building-machine-learning/9781492045106/', undefined, '#8b5cf6'),

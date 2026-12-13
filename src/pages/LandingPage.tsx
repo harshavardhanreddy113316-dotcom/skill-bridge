@@ -7,6 +7,21 @@ import { Badge, DifficultyBadge } from '../components/ui/Badge';
 import { skillCategories } from '../data/skillCategories';
 import { getRoadmap } from '../data/roadmaps';
 
+const detailedTrackIds = ['python', 'web-dev', 'ai-ml'] as const;
+const detailedTopics = detailedTrackIds.flatMap((skillId) =>
+  getRoadmap(skillId).flatMap((node) => node.topics)
+);
+const detailedResources = detailedTopics.reduce((sum, topic) => sum + topic.resources.length, 0);
+const detailedExercises = detailedTopics.reduce((sum, topic) => sum + topic.practiceExercises.length, 0);
+const detailedProjects = detailedTopics.reduce((sum, topic) => sum + topic.projectIdeas.length, 0);
+const pythonRoadmap = getRoadmap('python');
+const pythonHours = pythonRoadmap.reduce((sum, node) => sum + node.estimatedHours, 0);
+const pythonTopicCount = pythonRoadmap.reduce((sum, node) => sum + node.topics.length, 0);
+const pythonProjectCount = pythonRoadmap.reduce(
+  (sum, node) => sum + node.topics.reduce((topicSum, topic) => topicSum + topic.projectIdeas.length, 0),
+  0
+);
+
 const features = [
   {
     icon: Target,
@@ -35,61 +50,58 @@ const features = [
   },
   {
     icon: Users,
-    title: '12+ Skill Categories',
-    description: 'From AI/ML and Web Development to Cybersecurity, Game Dev, and Blockchain. Explore any technology path that interests you.',
+    title: `${skillCategories.length} Skill Categories`,
+    description: 'Python, Web Development, and AI/ML are detailed tracks. Nine additional categories are clearly labeled as roadmap previews.',
   },
 ];
 
 const howItWorks = [
   {
     step: '01',
-    title: 'Discover Your Path',
-    description: 'Tell us your interests, experience level, and learning goals. We\'ll match you with the perfect skills to learn.',
+    title: 'Choose Your Interests',
+    description: 'Tell us your interests, experience level, and learning goals so your workspace can surface relevant tracks.',
   },
   {
     step: '02',
     title: 'Get Your Roadmap',
-    description: 'Receive a visual, interactive learning roadmap with clear milestones, dependencies, and estimated timelines.',
+    description: 'Open a visual roadmap with clear prerequisites, milestones, estimated hours, and unlock rules.',
   },
   {
     step: '03',
     title: 'Learn & Build',
-    description: 'Access curated free resources, recommended books, and practice exercises for every topic. Build real projects along the way.',
+    description: 'On detailed tracks, open curated resources, recommended books, practice exercises, and project briefs for each topic.',
   },
   {
     step: '04',
     title: 'Track & Prove',
-    description: 'Mark topics complete, track your progress, and build a portfolio of projects that demonstrate your skills to employers.',
+    description: 'Mark topics complete and track learning hours, streaks, and saved resources locally in your browser.',
   },
 ];
 
 const stats = [
-  { value: '12+', label: 'Skill Categories' },
-  { value: '200+', label: 'Learning Topics' },
-  { value: '500+', label: 'Free Resources' },
-  { value: '100+', label: 'Book Recommendations' },
-  { value: '50+', label: 'Project Ideas' },
-  { value: '100%', label: 'Free to Use' },
+  { value: String(skillCategories.length), label: 'Skill Categories' },
+  { value: String(detailedTrackIds.length), label: 'Detailed Tracks' },
+  { value: String(detailedTopics.length), label: 'Core Topics' },
+  { value: String(detailedResources), label: 'Learning Resources' },
+  { value: String(detailedExercises), label: 'Practice Exercises' },
+  { value: String(detailedProjects), label: 'Project Ideas' },
 ];
 
-const testimonials = [
+const principles = [
   {
-    quote: 'SkillBridge gave me the structure I needed to finally learn web development properly. The roadmap visualization made it clear what to learn next.',
-    author: 'Sarah Chen',
-    role: 'Frontend Developer',
-    initials: 'SC',
+    icon: Target,
+    title: 'Structure before speed',
+    description: 'Roadmaps declare prerequisites up front, so it is clear which stage unlocks next instead of guessing what to study.',
   },
   {
-    quote: 'The book recommendations alone are worth it. I discovered "Designing Data-Intensive Applications" through SkillBridge and it changed how I think about backend engineering.',
-    author: 'Marcus Johnson',
-    role: 'Backend Engineer',
-    initials: 'MJ',
+    icon: BookOpen,
+    title: 'Sources clearly labeled',
+    description: 'External resources open the original documentation or course, with free, freemium, and paid access marked where the data provides it.',
   },
   {
-    quote: 'As someone switching careers into AI, the personalized roadmap saved me months of figuring out what to learn. The free resources are high quality.',
-    author: 'Priya Sharma',
-    role: 'ML Engineer',
-    initials: 'PS',
+    icon: Shield,
+    title: 'Progress you control',
+    description: 'There is no account or backend. Your profile, progress, and saved items live in this browser and can be exported or cleared.',
   },
 ];
 
@@ -103,7 +115,7 @@ export function LandingPage() {
 
         <div className="section-container relative">
           <div className="max-w-4xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-electric-purple/10 border border-electric-purple/20 text-electric-purple text-sm font-medium mb-8">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-electric-purple/10 border border-electric-purple/20 text-purple-200 text-sm font-medium mb-8">
               <span className="w-2 h-2 rounded-full bg-electric-purple animate-pulse" />
               Built for learners who want clarity, not chaos
             </div>
@@ -113,7 +125,7 @@ export function LandingPage() {
               Your future.
             </h1>
             <p className="text-lg lg:text-xl text-charcoal-200 mb-10 max-w-2xl mx-auto leading-relaxed">
-              Discover the right tech skill, follow a clear roadmap, learn from curated free resources, and build real projects — all in one beautiful workspace.
+              Explore technology tracks, follow prerequisite-based roadmaps, learn from curated resources, and track your progress in one local-first workspace.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
               <Link to="/roadmaps">
@@ -129,7 +141,7 @@ export function LandingPage() {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-charcoal-300 mb-14">
-              <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />Curated free resources</span>
+              <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />Curated resources</span>
               <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-electric-purple" />Visual roadmaps</span>
               <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-sky-400" />Progress tracking</span>
               <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />Local-first, no account</span>
@@ -156,7 +168,7 @@ export function LandingPage() {
               How SkillBridge Works
             </h2>
             <p className="text-charcoal-300 text-lg">
-              Four simple steps to go from curious to capable in any technology skill.
+              Four steps to explore a track, follow its roadmap, and track what you complete.
             </p>
           </div>
 
@@ -186,7 +198,7 @@ export function LandingPage() {
               Explore Skill Categories
             </h2>
             <p className="text-charcoal-300 text-lg">
-              Choose from 12+ technology domains. Each category includes a complete curriculum, free resources, book recommendations, and project ideas.
+              Three tracks include detailed topics, resources, books, exercises, and projects. The other nine categories are clearly marked roadmap previews.
             </p>
           </div>
 
@@ -231,7 +243,7 @@ export function LandingPage() {
               Platform Features
             </h2>
             <p className="text-charcoal-300 text-lg">
-              Everything you need to go from zero to job-ready in technology.
+              The tools this prototype actually provides for exploring, learning, and tracking progress.
             </p>
           </div>
 
@@ -256,37 +268,35 @@ export function LandingPage() {
               Example: Python Learning Roadmap
             </h2>
             <p className="text-charcoal-300 text-lg">
-              See how a complete learning path looks — from basics to building real applications.
+              The actual Python track, including every stage, topic count, and estimated effort.
             </p>
           </div>
 
           <Card variant="gradient" padding="lg">
             <div className="space-y-6">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div>
                   <Badge variant="purple" className="mb-2">Beginner to Advanced</Badge>
                   <h3 className="text-2xl font-bold text-white">Python Programming Roadmap</h3>
-                  <p className="text-charcoal-300 mt-1">~180 hours • 8 stages • 25+ topics • 15+ projects</p>
+                  <p className="text-charcoal-300 mt-1">
+                    {pythonHours} hours • {pythonRoadmap.length} stages • {pythonTopicCount} topics • {pythonProjectCount} projects
+                  </p>
                 </div>
-                <CircularProgress value={23} size={100} strokeWidth={8} variant="purple" />
+                <div className="text-left sm:text-right">
+                  <div className="text-3xl font-display font-bold text-gradient">{pythonHours}h</div>
+                  <p className="text-sm text-charcoal-300">estimated effort</p>
+                </div>
               </div>
 
-              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {[
-                  { title: 'Foundations', topics: 3, hours: 15, status: 'completed' as const },
-                  { title: 'Data Structures', topics: 4, hours: 20, status: 'completed' as const },
-                  { title: 'OOP', topics: 3, hours: 18, status: 'in-progress' as const },
-                  { title: 'Advanced Python', topics: 4, hours: 20, status: 'locked' as const },
-                  { title: 'Testing', topics: 3, hours: 15, status: 'locked' as const },
-                  { title: 'Web Dev', topics: 5, hours: 25, status: 'locked' as const },
-                  { title: 'Data Science', topics: 4, hours: 30, status: 'locked' as const },
-                  { title: 'Automation', topics: 3, hours: 20, status: 'locked' as const },
-                ].map((stage, i) => (
-                  <Card key={i} variant="glass" padding="md" className="relative">
-                    <StatusBadge status={stage.status} className="mb-3" />
-                    <h4 className="font-semibold text-white mb-1">{stage.title}</h4>
-                    <p className="text-charcoal-300 text-sm mb-2">{stage.topics} topics • {stage.hours}h</p>
-                    <Progress value={stage.status === 'completed' ? 100 : stage.status === 'in-progress' ? 45 : 0} size="sm" variant="purple" />
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {pythonRoadmap.map((node) => (
+                  <Card key={node.id} variant="glass" padding="md" className="relative">
+                    <Badge variant="outline" className="mb-3">{node.stage}</Badge>
+                    <h4 className="font-semibold text-white mb-1">{node.title}</h4>
+                    <p className="text-charcoal-300 text-sm mb-3">
+                      {node.topics.length} {node.topics.length === 1 ? 'topic' : 'topics'} • {node.estimatedHours}h
+                    </p>
+                    <DifficultyBadge difficulty={node.difficulty} showIcon={false} />
                   </Card>
                 ))}
               </div>
@@ -307,31 +317,21 @@ export function LandingPage() {
         <div className="section-container">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <h2 className="font-display text-4xl lg:text-5xl font-bold text-white mb-4">
-              What Learners Say
+              A Clearer Learning Workflow
             </h2>
             <p className="text-charcoal-300 text-lg">
-              Real feedback from developers who used SkillBridge to level up their skills.
+              This is a focused prototype. These are the design principles behind it, not user testimonials.
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {testimonials.map((testimonial, i) => (
+            {principles.map((principle, i) => (
               <Card key={i} variant="glass" hover padding="lg">
-                <div className="flex items-center gap-1 mb-4 text-amber-400" aria-label="5 out of 5 stars">
-                  {[...Array(5)].map((_, j) => (
-                    <svg key={j} className="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M10 15.27 16.18 19l-1.64-7.03L20 7.24l-7.19-.61L10 0 7.19 6.63 0 7.24l5.46 4.73L3.82 19z"/></svg>
-                  ))}
+                <div className="w-12 h-12 rounded-xl bg-electric-purple/20 flex items-center justify-center mb-4">
+                  <principle.icon className="w-6 h-6 text-electric-purple" />
                 </div>
-                <p className="text-charcoal-200 mb-6 leading-relaxed">"{testimonial.quote}"</p>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-electric-purple to-electric-violet flex items-center justify-center font-semibold">
-                    {testimonial.initials}
-                  </div>
-                  <div>
-                    <p className="font-medium text-white">{testimonial.author}</p>
-                    <p className="text-sm text-charcoal-300">{testimonial.role}</p>
-                  </div>
-                </div>
+                <h3 className="text-xl font-semibold text-white mb-2">{principle.title}</h3>
+                <p className="text-charcoal-200 leading-relaxed">{principle.description}</p>
               </Card>
             ))}
           </div>
@@ -346,7 +346,7 @@ export function LandingPage() {
               Ready to Start Your Learning Journey?
             </h2>
             <p className="text-charcoal-200 text-lg mb-8">
-              Join thousands of learners building their future with SkillBridge. No credit card, no commitments, just pure learning.
+              Pick a detailed track or browse the full catalog. No account is required, and your progress stays in this browser.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to="/roadmaps">
@@ -361,7 +361,7 @@ export function LandingPage() {
               </Link>
             </div>
             <p className="mt-6 text-charcoal-400 text-sm">
-              100% free • No account required • Data stays on your device • Works offline
+              Free prototype • No account required • Data stays on your device • Internet needed for external resources
             </p>
           </Card>
         </div>

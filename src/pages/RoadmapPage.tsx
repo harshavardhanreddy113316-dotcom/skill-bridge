@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Badge, StatusBadge, DifficultyBadge } from '../components/ui/Badge';
 import { Progress } from '../components/ui/Progress';
-import { cn, formatDuration } from '../utils/helpers';
+import { cn, formatDuration, getCurrentStreak } from '../utils/helpers';
 
 const DETAILED_CATEGORIES = new Set(['python','web-dev','ai-ml']);
 
@@ -161,7 +161,7 @@ export function RoadmapPage() {
   const getTopicStatusClass = (topicStatus: string) => {
     switch (topicStatus) {
       case 'completed': return 'bg-emerald-500/20 text-emerald-400';
-      case 'in-progress': return 'bg-electric-purple/20 text-electric-purple';
+      case 'in-progress': return 'bg-electric-purple/20 text-purple-200';
       case 'available': return 'bg-sky-500/20 text-sky-400';
       case 'locked': return 'bg-charcoal-500/30 text-charcoal-300';
       default: return 'bg-charcoal-500/30 text-charcoal-300';
@@ -287,7 +287,6 @@ export function RoadmapPage() {
                   }}
                   onClick={() => handleNodeClick(node.id, nodeIndex)}
                   aria-pressed={isSelected}
-                  aria-label={`${node.title}, ${status}`}
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2 min-w-0">
@@ -298,7 +297,7 @@ export function RoadmapPage() {
                         {nodeIndex + 1}
                       </div>
                       <div className="min-w-0">
-                        <h4 className="font-semibold text-white text-sm leading-snug line-clamp-2">{node.title}</h4>
+                        <h2 className="font-semibold text-white text-sm leading-snug line-clamp-2">{node.title}</h2>
                         <p className="text-xs text-charcoal-300">{node.stage}</p>
                       </div>
                     </div>
@@ -549,7 +548,7 @@ export function RoadmapPage() {
                 <DifficultyBadge difficulty={category.difficulty} />
               </div>
             </div>
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
               <div className="text-center">
                 <div className="relative w-20 h-20 mx-auto">
                   <svg className="w-full h-full transform -rotate-90">
@@ -582,7 +581,7 @@ export function RoadmapPage() {
                 <p className="text-sm text-charcoal-300">Topics Completed</p>
               </div>
               <div className="text-center">
-                <div className="text-3xl font-display font-bold text-white">{state.userProfile?.streakDays || 0}</div>
+                <div className="text-3xl font-display font-bold text-white">{getCurrentStreak(state.userProfile?.streakDays, state.userProfile?.lastActiveDate)}</div>
                 <p className="text-sm text-charcoal-300">Day Streak</p>
               </div>
             </div>

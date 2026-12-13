@@ -71,6 +71,7 @@ const createInitialProgressForSkill = (skillId: SkillCategory): UserProgress => 
   skillId,
   roadmapNodes: {},
   topics: {},
+  topicUpdatedAt: {},
   completedTopics: [],
   inProgressTopics: [],
   bookmarkedResources: [],
@@ -175,6 +176,9 @@ const mergeProgress = (stored: unknown): Record<SkillCategory, UserProgress> => 
       skillId,
       roadmapNodes: typeof p.roadmapNodes === 'object' && p.roadmapNodes ? p.roadmapNodes as Record<string, NodeStatus> : {},
       topics: typeof p.topics === 'object' && p.topics ? p.topics as Record<string, TopicStatus> : {},
+      topicUpdatedAt: typeof p.topicUpdatedAt === 'object' && p.topicUpdatedAt
+        ? Object.fromEntries(Object.entries(p.topicUpdatedAt).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+        : {},
       completedTopics: Array.isArray(p.completedTopics) ? p.completedTopics.filter((x): x is string => typeof x === 'string') : [],
       inProgressTopics: Array.isArray(p.inProgressTopics) ? p.inProgressTopics.filter((x): x is string => typeof x === 'string') : [],
       bookmarkedResources: Array.isArray(p.bookmarkedResources) ? p.bookmarkedResources.filter((x): x is string => typeof x === 'string') : [],
@@ -227,6 +231,7 @@ function appReducer(state: AppState, action: AppAction): AppState {
       const { skillId, topicId, status } = action.payload;
       const prev = state.userProgress[skillId] ?? createInitialProgressForSkill(skillId);
       const topics = { ...prev.topics, [topicId]: status };
+      const topicUpdatedAt = { ...prev.topicUpdatedAt, [topicId]: new Date().toISOString() };
 
       const completedTopics = status === 'completed'
         ? Array.from(new Set([...prev.completedTopics, topicId]))
@@ -254,6 +259,7 @@ function appReducer(state: AppState, action: AppAction): AppState {
       const nextProgress: UserProgress = {
         ...prev,
         topics,
+        topicUpdatedAt,
         completedTopics,
         inProgressTopics,
         totalLearningHours,
@@ -404,7 +410,13 @@ function appReducer(state: AppState, action: AppAction): AppState {
 
     case 'RESET_SKILL_PROGRESS': {
       const skillId = action.payload;
-      const reset = createInitialProgressForSkill(skillId);
+      const current = state.userProgress[skillId] ?? createInitialProgressForSkill(skillId);
+      // Resetting learning progress should not silently remove saved resources or books.
+      const reset = {
+        ...createInitialProgressForSkill(skillId),
+        bookmarkedResources: current.bookmarkedResources,
+        bookmarkedBooks: current.bookmarkedBooks,
+      };
       const nextProgress = { ...state.userProgress, [skillId]: reset };
       const nextRoadmap = state.currentSkill === skillId ? recomputeRoadmap(skillId, getDefaultRoadmap(skillId), reset) : state.currentRoadmap;
       return {

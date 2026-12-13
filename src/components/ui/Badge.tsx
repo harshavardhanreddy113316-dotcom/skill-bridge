@@ -15,7 +15,7 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
       warning: 'bg-amber-500/20 text-amber-400 border border-amber-500/30',
       danger: 'bg-red-500/20 text-red-400 border border-red-500/30',
       info: 'bg-sky-500/20 text-sky-400 border border-sky-500/30',
-      purple: 'bg-electric-purple/20 text-electric-purple border border-electric-purple/30',
+      purple: 'bg-electric-purple/20 text-purple-200 border border-electric-purple/30',
       outline: 'bg-transparent text-charcoal-200 border border-white/20',
     };
 

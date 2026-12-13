@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Badge, DifficultyBadge } from '../components/ui/Badge';
 import { Progress, CircularProgress } from '../components/ui/Progress';
-import { cn, formatRelativeTime } from '../utils/helpers';
+import { cn, formatRelativeTime, getCurrentStreak } from '../utils/helpers';
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   BarChart3, Brain, Cloud, Code, Cpu, Gamepad2, Globe, Link2, Palette, Shield, Smartphone, Terminal,
@@ -55,13 +55,17 @@ export function DashboardPage() {
   }, [state.userProgress]);
 
   const recentActivity = useMemo(() => {
-    const activities: Array<{ type: string; title: string; skillId: string; topicId: string; date: string }> = [];
+    const activities: Array<{ type: string; title: string; skillName: string; skillId: string; topicId: string; date: string }> = [];
     (Object.entries(state.userProgress) as [string, import('../types').UserProgress][]).forEach(([skillId, progress]) => {
+      const roadmapTopics = getRoadmap(skillId).flatMap(node => node.topics);
+      const skillName = getSkillCategory(skillId)?.name ?? skillId;
       progress.completedTopics.forEach(topicId => {
-        activities.push({ type: 'completed', title: 'Completed topic', skillId, topicId, date: progress.updatedAt });
+        const title = roadmapTopics.find(topic => topic.id === topicId)?.title ?? 'Topic completed';
+        activities.push({ type: 'completed', title, skillName, skillId, topicId, date: progress.topicUpdatedAt[topicId] ?? progress.updatedAt });
       });
       progress.inProgressTopics.forEach(topicId => {
-        activities.push({ type: 'started', title: 'Started topic', skillId, topicId, date: progress.updatedAt });
+        const title = roadmapTopics.find(topic => topic.id === topicId)?.title ?? 'Topic started';
+        activities.push({ type: 'started', title, skillName, skillId, topicId, date: progress.topicUpdatedAt[topicId] ?? progress.updatedAt });
       });
     });
     return activities.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 5);
@@ -71,7 +75,8 @@ export function DashboardPage() {
     if (!state.userProfile) return [];
     const recommendations: Array<{ skillId: string; category: any; reason: string }> = [];
     state.userProfile.interests.forEach(interest => {
-      if (!state.userProgress[interest] || state.userProgress[interest].completedTopics.length === 0) {
+      const progress = state.userProgress[interest];
+      if (!progress || (progress.completedTopics.length === 0 && progress.inProgressTopics.length === 0)) {
         const category = getSkillCategory(interest);
         if (category) {
           recommendations.push({ skillId: interest, category, reason: `Matches your interest in ${category.name}` });
@@ -89,7 +94,7 @@ export function DashboardPage() {
             <BookOpen className="w-16 h-16 text-electric-purple mx-auto mb-6" />
             <h1 className="font-display text-4xl font-bold text-white mb-4">Welcome to SkillBridge</h1>
             <p className="text-charcoal-300 text-lg mb-8">
-              Start by telling us about your interests and goals. We'll create a personalized learning roadmap just for you.
+              Start by telling us about your interests and goals, then choose from structured, prerequisite-based learning tracks.
             </p>
             <Link to="/roadmaps">
               <Button size="lg" leftIcon={<Plus className="w-5 h-5" />} rightIcon={<ArrowRight className="w-5 h-5" />}>
@@ -131,7 +136,7 @@ export function DashboardPage() {
           />
           <StatCard
             icon={<Trophy className="w-6 h-6 text-amber-400" />}
-            value={state.userProfile.streakDays || 0}
+            value={getCurrentStreak(state.userProfile.streakDays, state.userProfile.lastActiveDate)}
             label="Day Streak"
             color="amber"
           />
@@ -158,7 +163,7 @@ export function DashboardPage() {
                                 <CategoryIcon name={category.icon} className="w-5 h-5 text-white" />
                               </div>
                               <div>
-                                <h4 className="font-semibold text-white">{category.name}</h4>
+                                <h3 className="font-semibold text-white">{category.name}</h3>
                                 <p className="text-sm text-charcoal-300">{completedTopics}/{totalTopics} topics • {formatRelativeTime(progress.updatedAt)}</p>
                               </div>
                             </div>
@@ -174,7 +179,7 @@ export function DashboardPage() {
             ) : (
               <Card variant="glass" padding="xl" className="text-center">
                 <BookOpen className="w-16 h-16 text-charcoal-400 mx-auto mb-4" />
-                <h3 className="text-xl font-semibold text-white mb-2">No active learning paths</h3>
+                <h2 className="text-xl font-semibold text-white mb-2">No active learning paths</h2>
                 <p className="text-charcoal-300 mb-6">Start your first roadmap to see progress here.</p>
                 <Link to="/explore">
                   <Button variant="primary" leftIcon={<Plus className="w-4 h-4" />}>
@@ -200,7 +205,7 @@ export function DashboardPage() {
                           <div className="w-12 h-12 rounded-xl mb-3" style={{ background: category.gradient }}>
                             <CategoryIcon name={category.icon} className="w-7 h-7 text-white" />
                           </div>
-                          <h4 className="font-semibold text-white mb-1">{category.name}</h4>
+                          <h3 className="font-semibold text-white mb-1">{category.name}</h3>
                           <p className="text-sm text-charcoal-300 mb-3">{reason}</p>
                           <div className="flex items-center gap-2 text-xs">
                             <DifficultyBadge difficulty={category.difficulty} showIcon={false} />
@@ -224,8 +229,8 @@ export function DashboardPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
-                    {recentActivity.map((activity, i) => (
-                      <div key={i} className="flex items-center gap-3 p-3 bg-charcoal-500/30 rounded-xl">
+                    {recentActivity.map((activity) => (
+                      <div key={`${activity.type}-${activity.skillId}-${activity.topicId}`} className="flex items-center gap-3 p-3 bg-charcoal-500/30 rounded-xl">
                         <div className={cn(
                           'w-8 h-8 rounded-full flex items-center justify-center',
                           activity.type === 'completed' && 'bg-emerald-500/20',
@@ -239,7 +244,7 @@ export function DashboardPage() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-medium text-white truncate">{activity.title}</p>
-                          <p className="text-xs text-charcoal-300">{formatRelativeTime(activity.date)}</p>
+                          <p className="text-xs text-charcoal-300">{activity.skillName} • {formatRelativeTime(activity.date)}</p>
                         </div>
                         <Badge variant="outline" size="sm">
                           {activity.type === 'completed' ? 'Completed' : 'Started'}
@@ -271,7 +276,7 @@ export function DashboardPage() {
                               <CategoryIcon name={category.icon} className="w-5 h-5 text-white" />
                             </div>
                             <div>
-                              <h4 className="font-semibold text-white">{category.name}</h4>
+                              <h3 className="font-semibold text-white">{category.name}</h3>
                               <p className="text-sm text-charcoal-300">Current focus</p>
                             </div>
                           </div>
@@ -352,12 +357,12 @@ export function DashboardPage() {
                   ].map((achievement, i) => (
                     <div key={i} className={cn(
                       'p-3 rounded-xl text-center transition-colors',
-                      achievement.earned ? 'bg-emerald-500/10 border border-emerald-500/20' : 'bg-charcoal-500/30 border border-white/10 opacity-50'
+                      achievement.earned ? 'bg-emerald-500/10 border border-emerald-500/20' : 'bg-charcoal-500/30 border border-white/10'
                     )}>
-                      <div className={cn('mx-auto mb-2', achievement.earned ? 'text-emerald-400' : 'text-charcoal-400')}>
+                      <div className={cn('mx-auto mb-2', achievement.earned ? 'text-emerald-400' : 'text-charcoal-300')}>
                         {achievement.icon}
                       </div>
-                      <p className={cn('text-xs font-medium', achievement.earned ? 'text-white' : 'text-charcoal-300')}>
+                      <p className={cn('text-xs font-medium', achievement.earned ? 'text-white' : 'text-charcoal-200')}>
                         {achievement.label}
                       </p>
                     </div>
@@ -375,7 +380,7 @@ export function DashboardPage() {
 function StatCard({ icon, value, label, color }: { icon: React.ReactNode; value: string | number; label: string; color: string }) {
   const colors = {
     emerald: 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400',
-    purple: 'bg-electric-purple/20 border-electric-purple/30 text-electric-purple',
+    purple: 'bg-electric-purple/20 border-electric-purple/30 text-purple-200',
     amber: 'bg-amber-500/20 border-amber-500/30 text-amber-400',
   };
 

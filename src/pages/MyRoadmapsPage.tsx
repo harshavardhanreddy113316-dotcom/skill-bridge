@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Badge, DifficultyBadge } from '../components/ui/Badge';
 import { Progress, CircularProgress } from '../components/ui/Progress';
-import { formatRelativeTime } from '../utils/helpers';
+import { formatRelativeTime, getCurrentStreak } from '../utils/helpers';
 
 const CATEGORY_EMOJI: Record<string, string> = {
   'ai-ml': '🧠',
@@ -52,7 +52,7 @@ export function MyRoadmapsPage() {
   }, [state.userProgress]);
 
   const handleReset = (skillId: string) => {
-    if (confirm('Are you sure you want to reset your progress for this roadmap? This cannot be undone.')) {
+    if (confirm('Reset completed topics and learning hours for this roadmap? This cannot be undone. Your saved resources and books will be kept.')) {
       actions.resetSkillProgress(skillId as import('../types').SkillCategory);
     }
   };
@@ -60,7 +60,7 @@ export function MyRoadmapsPage() {
   return (
     <div className="min-h-screen bg-obsidian-500 pt-20 pb-12">
       <div className="section-container">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="font-display text-4xl font-bold text-white mb-2">My Roadmaps</h1>
             <p className="text-charcoal-300">Track your learning progress across all skills.</p>
@@ -92,14 +92,14 @@ export function MyRoadmapsPage() {
                 <h2 className="text-2xl font-bold text-white mb-6">In Progress</h2>
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {myRoadmaps.map(({ skillId, category, progress, percentage, totalTopics, completedTopics, inProgressTopics, totalHours, completedHours }) => (
-                    <Card key={skillId} variant="glass" hover padding="lg" className="h-full">
-                      <Link to={`/roadmaps/${skillId}`} className="block h-full">
-                        <div className="flex items-start justify-between mb-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: category.gradient }}>
+                    <Card key={skillId} variant="glass" hover padding="lg" className="h-full flex flex-col">
+                      <Link to={`/roadmaps/${skillId}`} className="block">
+                        <div className="flex items-start justify-between gap-3 mb-4">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: category.gradient }}>
                               <span className="text-xl">{CATEGORY_EMOJI[category.id] ?? '📚'}</span>
                             </div>
-                            <div>
+                            <div className="min-w-0">
                               <h3 className="font-semibold text-white">{category.name}</h3>
                               <p className="text-sm text-charcoal-300">Last active {formatRelativeTime(progress.updatedAt)}</p>
                             </div>
@@ -109,30 +109,37 @@ export function MyRoadmapsPage() {
 
                         <Progress value={percentage} variant="purple" showLabel label={`${completedTopics}/${totalTopics} topics (${inProgressTopics} in progress)`} className="mb-4" />
 
-                        <div className="grid grid-cols-3 gap-4 text-center mb-4">
-                          <div className="p-3 bg-charcoal-500/30 rounded-xl">
-                            <div className="text-xl font-display font-bold text-white">{completedHours}h</div>
-                            <div className="text-xs text-charcoal-300">Completed</div>
+                        <div className="grid grid-cols-3 gap-2 sm:gap-4 text-center mb-4">
+                          <div className="p-2 sm:p-3 bg-charcoal-500/30 rounded-xl">
+                            <div className="text-lg sm:text-xl font-display font-bold text-white">{completedHours}h</div>
+                            <div className="text-[11px] sm:text-xs text-charcoal-300">Completed</div>
                           </div>
-                          <div className="p-3 bg-charcoal-500/30 rounded-xl">
-                            <div className="text-xl font-display font-bold text-white">{totalHours}h</div>
-                            <div className="text-xs text-charcoal-300">Total</div>
+                          <div className="p-2 sm:p-3 bg-charcoal-500/30 rounded-xl">
+                            <div className="text-lg sm:text-xl font-display font-bold text-white">{totalHours}h</div>
+                            <div className="text-[11px] sm:text-xs text-charcoal-300">Total</div>
                           </div>
-                          <div className="p-3 bg-charcoal-500/30 rounded-xl">
-                            <div className="text-xl font-display font-bold text-white">{progress.streakDays}</div>
-                            <div className="text-xs text-charcoal-300">Streak</div>
+                          <div className="p-2 sm:p-3 bg-charcoal-500/30 rounded-xl">
+                            <div className="text-lg sm:text-xl font-display font-bold text-white">{getCurrentStreak(state.userProfile?.streakDays, state.userProfile?.lastActiveDate)}</div>
+                            <div className="text-[11px] sm:text-xs text-charcoal-300">Streak</div>
                           </div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <Button variant="primary" size="sm" className="flex-1" leftIcon={<Play className="w-4 h-4" />}>
-                            Continue
-                          </Button>
-                          <Button variant="ghost" size="sm" onClick={() => handleReset(skillId)}>
-                            <RotateCcw className="w-4 h-4" />
-                          </Button>
                         </div>
                       </Link>
+
+                      <div className="flex items-center gap-2 mt-auto pt-1">
+                        <Link to={`/roadmaps/${skillId}`} className="flex-1">
+                          <Button variant="primary" size="sm" fullWidth leftIcon={<Play className="w-4 h-4" />}>
+                            Continue
+                          </Button>
+                        </Link>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleReset(skillId)}
+                          aria-label={`Reset ${category.name} roadmap progress`}
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </Card>
                   ))}
                 </div>

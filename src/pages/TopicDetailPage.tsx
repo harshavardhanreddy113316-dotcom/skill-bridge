@@ -127,7 +127,7 @@ export function TopicDetailPage() {
             <Tabs value={activeTab} onChange={(v) => setActiveTab(v)} className="mb-6">
               {([
                 { id: 'learn' as const, label: "What You'll Learn", icon: Target },
-                { id: 'resources' as const, label: 'Free Resources', icon: BookOpen },
+                { id: 'resources' as const, label: 'Resources', icon: BookOpen },
                 { id: 'books' as const, label: 'Books', icon: Book },
                 { id: 'practice' as const, label: 'Practice', icon: Dumbbell },
                 { id: 'projects' as const, label: 'Projects', icon: Lightbulb },
@@ -138,25 +138,32 @@ export function TopicDetailPage() {
               ))}
             </Tabs>
 
-            {activeTab === 'learn' && (
-              <LearnTab topic={currentTopic} />
-            )}
+            <div
+              role="tabpanel"
+              id={`topic-panel-${activeTab}`}
+              aria-labelledby={`topic-tab-${activeTab}`}
+              tabIndex={0}
+            >
+              {activeTab === 'learn' && (
+                <LearnTab topic={currentTopic} />
+              )}
 
-            {activeTab === 'resources' && (
-              <ResourcesTab topic={currentTopic} expandedResources={expandedResources} onToggle={toggleResource} onSave={saveResource} savedIds={state.savedResources.map(r => r.resourceId)} />
-            )}
+              {activeTab === 'resources' && (
+                <ResourcesTab topic={currentTopic} expandedResources={expandedResources} onToggle={toggleResource} onSave={saveResource} savedIds={state.savedResources.map(r => r.resourceId)} />
+              )}
 
-            {activeTab === 'books' && (
-              <BooksTab topic={currentTopic} onSave={saveBook} savedBookIds={state.savedBooks.map(b => b.bookId)} />
-            )}
+              {activeTab === 'books' && (
+                <BooksTab topic={currentTopic} onSave={saveBook} savedBookIds={state.savedBooks.map(b => b.bookId)} />
+              )}
 
-            {activeTab === 'practice' && (
-              <PracticeTab topic={currentTopic} />
-            )}
+              {activeTab === 'practice' && (
+                <PracticeTab topic={currentTopic} />
+              )}
 
-            {activeTab === 'projects' && (
-              <ProjectsTab topic={currentTopic} />
-            )}
+              {activeTab === 'projects' && (
+                <ProjectsTab topic={currentTopic} />
+              )}
+            </div>
 
             <CompletionTab
               isCompleted={isCompleted}
@@ -191,8 +198,32 @@ interface TabsProps<T extends string> {
 }
 
 function Tabs<T extends string>({ children, value, onChange, className }: TabsProps<T>) {
+  const values = React.Children.toArray(children).flatMap((child) =>
+    React.isValidElement<{ value: T }>(child) ? [child.props.value] : []
+  );
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const currentIndex = values.indexOf(value);
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % values.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + values.length) % values.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = values.length - 1;
+    else return;
+
+    event.preventDefault();
+    const nextValue = values[nextIndex];
+    onChange(nextValue);
+    document.getElementById(`topic-tab-${nextValue}`)?.focus();
+  };
+
   return (
-    <div className={cn('flex flex-wrap gap-2 border-b border-white/10 pb-2', className)} role="tablist">
+    <div
+      className={cn('flex flex-wrap gap-2 border-b border-white/10 pb-2', className)}
+      role="tablist"
+      aria-label="Topic sections"
+      onKeyDown={handleKeyDown}
+    >
       {React.Children.map(children, (child) => {
         if (!React.isValidElement<{ value: T; active?: boolean; onClick?: () => void }>(child)) return child;
         return React.cloneElement(child, {
@@ -212,17 +243,20 @@ interface TabTriggerProps {
   onClick?: () => void;
 }
 
-function TabTrigger({ active = false, icon: Icon, children, onClick }: TabTriggerProps) {
+function TabTrigger({ value, active = false, icon: Icon, children, onClick }: TabTriggerProps) {
   return (
     <button
       type="button"
       role="tab"
+      id={`topic-tab-${value}`}
+      aria-controls={`topic-panel-${value}`}
       aria-selected={active}
+      tabIndex={active ? 0 : -1}
       onClick={onClick}
       className={cn(
         'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200',
         active
-          ? 'bg-electric-purple/20 text-electric-purple border-b-2 border-electric-purple'
+          ? 'bg-electric-purple/20 text-purple-200 border-b-2 border-electric-purple'
           : 'text-charcoal-300 hover:text-white hover:bg-charcoal-500/50'
       )}
     >
@@ -244,15 +278,15 @@ function LearnTab({ topic }: { topic: any }) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <h4 className="font-medium text-white mb-2">Overview</h4>
+            <h3 className="font-medium text-white mb-2">Overview</h3>
             <p className="text-charcoal-200 leading-relaxed">{topic.description}</p>
           </div>
           <div>
-            <h4 className="font-medium text-white mb-2">Why This Matters</h4>
+            <h3 className="font-medium text-white mb-2">Why This Matters</h3>
             <p className="text-charcoal-200 leading-relaxed">{topic.whyItMatters}</p>
           </div>
           <div>
-            <h4 className="font-medium text-white mb-2">Key Concepts</h4>
+            <h3 className="font-medium text-white mb-2">Key Concepts</h3>
             <div className="flex flex-wrap gap-2">
               {topic.concepts.map((concept: string, i: number) => (
                 <Badge key={i} variant="purple">{concept}</Badge>
@@ -260,7 +294,7 @@ function LearnTab({ topic }: { topic: any }) {
             </div>
           </div>
           <div>
-            <h4 className="font-medium text-white mb-2">Learning Outcomes</h4>
+            <h3 className="font-medium text-white mb-2">Learning Outcomes</h3>
             <ul className="space-y-2">
               {topic.learningOutcomes.map((outcome: string, i: number) => (
                 <li key={i} className="flex items-start gap-3 text-charcoal-200">
@@ -284,23 +318,25 @@ function ResourcesTab({ topic, expandedResources, onToggle, onSave, savedIds }: 
         const isSaved = savedIds.includes(resource.id);
         return (
           <Card key={resource.id} variant="glass" padding="lg" className="group">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 bg-electric-purple/20">
-                <span className="text-xl">{getResourceTypeIcon(resource.type)}</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-3 mb-2">
-                  <h4 className="font-semibold text-white truncate">{resource.name}</h4>
-                  <ResourceTypeBadge type={resource.type} isFree={resource.isFree} isFreemium={resource.isFreemium} />
+            <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+              <div className="flex items-start gap-4 min-w-0 flex-1">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 bg-electric-purple/20">
+                  <span className="text-xl">{getResourceTypeIcon(resource.type)}</span>
                 </div>
-                <p className="text-charcoal-300 mb-3">{resource.description}</p>
-                <div className="flex flex-wrap items-center gap-3 text-sm">
-                  <span className="text-charcoal-300">{resource.platform}</span>
-                  {resource.duration && <span className="text-charcoal-400">{resource.duration}</span>}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start flex-wrap gap-2 sm:gap-3 mb-2">
+                    <h2 className="font-semibold text-white">{resource.name}</h2>
+                    <ResourceTypeBadge type={resource.type} isFree={resource.isFree} isFreemium={resource.isFreemium} />
+                  </div>
+                  <p className="text-charcoal-300 mb-3">{resource.description}</p>
+                  <div className="flex flex-wrap items-center gap-3 text-sm">
+                    <span className="text-charcoal-300">{resource.platform}</span>
+                    {resource.duration && <span className="text-charcoal-400">{resource.duration}</span>}
+                  </div>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" onClick={() => onToggle(resource.id)}>
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <Button variant="ghost" size="sm" onClick={() => onToggle(resource.id)} aria-label={`${isExpanded ? 'Hide' : 'Show'} details for ${resource.name}`}>
                   {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                 </Button>
                 <Button variant={isSaved ? 'primary' : 'secondary'} size="sm" onClick={() => onSave(resource)} leftIcon={isSaved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}>
@@ -311,7 +347,7 @@ function ResourcesTab({ topic, expandedResources, onToggle, onSave, savedIds }: 
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-2 rounded-lg bg-charcoal-500/50 text-charcoal-300 hover:text-white hover:bg-electric-purple/20 transition-colors"
-                  aria-label="Open resource"
+                  aria-label={`Open ${resource.name}`}
                 >
                   <ExternalLink className="w-4 h-4" />
                 </a>
@@ -361,18 +397,19 @@ function BooksTab({ topic, onSave, savedBookIds }: { topic: any; onSave: (book: 
       {topic.books.length > 0 ? (
         topic.books.map((book: any) => (
           <Card key={book.id} variant="glass" padding="lg">
-            <div className="flex items-start gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-4">
               <div className="w-20 h-28 rounded-xl flex-shrink-0" style={{ background: `linear-gradient(135deg, ${book.coverColor}, ${book.coverColor}dd)` }} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-3 mb-2">
-                  <h4 className="font-semibold text-white truncate">{book.title}</h4>
+                  <h2 className="font-semibold text-white truncate">{book.title}</h2>
                   <Badge variant={book.priceType === 'free' ? 'success' : book.priceType === 'library' ? 'info' : 'outline'} size="sm">
                     {book.priceType === 'free' ? 'Free' : book.priceType === 'library' ? 'Library' : 'Paid'}
                   </Badge>
                   <DifficultyBadge difficulty={book.difficulty} showIcon={false} />
                 </div>
                 <p className="text-charcoal-300 mb-2">{book.description}</p>
-                <p className="text-xs text-charcoal-400 mb-3">by {book.author}</p>
+                <p className="text-xs text-charcoal-400 mb-2">by {book.author}{book.price ? ` • ${book.price}` : ''}</p>
+                <p className="text-sm text-charcoal-300 mb-3">{book.whyUseful}</p>
                 <div className="flex flex-wrap gap-2 mb-3">
                   {book.conceptsCovered.slice(0, 4).map((concept: string, i: number) => (
                     <Badge key={i} variant="outline" size="sm">{concept}</Badge>
@@ -421,7 +458,7 @@ function PracticeTab({ topic }: { topic: any }) {
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-2">
-                  <h4 className="font-semibold text-white">{exercise.title}</h4>
+                  <h2 className="font-semibold text-white">{exercise.title}</h2>
                   <DifficultyBadge difficulty={exercise.difficulty} showIcon={false} />
                   <Badge variant="outline" size="sm">{exercise.estimatedMinutes} min</Badge>
                 </div>
@@ -453,13 +490,13 @@ function ProjectsTab({ topic }: { topic: any }) {
       {topic.projectIdeas.length > 0 ? (
         topic.projectIdeas.map((project: any) => (
           <Card key={project.id} variant="glass" padding="lg">
-            <div className="flex items-start gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-4">
               <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 bg-electric-purple/20">
                 <Lightbulb className="w-5 h-5 text-electric-purple" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-3 mb-2">
-                  <h4 className="font-semibold text-white">{project.title}</h4>
+                  <h2 className="font-semibold text-white">{project.title}</h2>
                   <DifficultyBadge difficulty={project.difficulty} showIcon={false} />
                   <Badge variant="outline" size="sm">{formatDuration(project.estimatedHours)}</Badge>
                 </div>
@@ -475,6 +512,24 @@ function ProjectsTab({ topic }: { topic: any }) {
                   ))}
                 </div>
                 <p className="text-sm text-charcoal-400 mb-3"><strong>Outcome:</strong> {project.expectedOutcome}</p>
+                {project.steps.length > 0 && (
+                  <div className="mb-3">
+                    <p className="text-xs font-medium uppercase tracking-wide text-charcoal-400 mb-1">Implementation steps</p>
+                    <ol className="list-decimal list-inside space-y-1 text-sm text-charcoal-300">
+                      {project.steps.map((step: string) => <li key={step}>{step}</li>)}
+                    </ol>
+                  </div>
+                )}
+                {project.extensions.length > 0 && (
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-charcoal-400 mb-1">Extensions</p>
+                    <div className="flex flex-wrap gap-2">
+                      {project.extensions.map((extension: string) => (
+                        <Badge key={extension} variant="outline" size="sm">{extension}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
               <Badge variant="outline" size="sm">Project brief</Badge>
             </div>
@@ -505,11 +560,11 @@ function CompletionTab({ isCompleted, isInProgress, isLocked, onStatusChange, pr
             This topic is locked. Complete the prerequisite stages on the roadmap before starting it.
           </p>
         )}
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
           <Button
             variant={isInProgress ? 'primary' : 'secondary'}
             size="lg"
-            className="flex-1"
+            className="w-full sm:flex-1"
             disabled={isLocked}
             onClick={() => onStatusChange('in-progress')}
             leftIcon={<Play className="w-5 h-5" />}
@@ -519,7 +574,7 @@ function CompletionTab({ isCompleted, isInProgress, isLocked, onStatusChange, pr
           <Button
             variant={isCompleted ? 'primary' : 'secondary'}
             size="lg"
-            className="flex-1"
+            className="w-full sm:flex-1"
             disabled={isLocked}
             onClick={() => onStatusChange(isCompleted ? 'in-progress' : 'completed')}
             leftIcon={isCompleted ? <ChevronRight className="w-5 h-5" /> : <CheckCircle className="w-5 h-5" />}
@@ -530,7 +585,7 @@ function CompletionTab({ isCompleted, isInProgress, isLocked, onStatusChange, pr
 
         <div className="pt-4 border-t border-white/10">
           <p className="text-sm text-charcoal-300 mb-3">Navigation</p>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
             {prevTopic ? (
               <Link to={`/learn/${skillId}/${prevTopic.id}`} className="flex items-center gap-2 text-electric-purple hover:text-electric-violet text-sm font-medium">
                 <ArrowLeft className="w-4 h-4" />
@@ -540,12 +595,12 @@ function CompletionTab({ isCompleted, isInProgress, isLocked, onStatusChange, pr
               <span className="text-charcoal-400 text-sm">First topic</span>
             )}
             {nextTopic ? (
-              <Link to={`/learn/${skillId}/${nextTopic.id}`} className="flex items-center gap-2 text-electric-purple hover:text-electric-violet text-sm font-medium">
+              <Link to={`/learn/${skillId}/${nextTopic.id}`} className="flex items-center gap-2 text-electric-purple hover:text-electric-violet text-sm font-medium sm:text-right">
                 Next: {nextTopic.title}
                 <span className="w-4 h-4">→</span>
               </Link>
             ) : (
-              <span className="text-charcoal-400 text-sm">Last topic</span>
+              <span className="text-charcoal-400 text-sm sm:text-right">Last topic</span>
             )}
           </div>
         </div>
@@ -585,7 +640,7 @@ function Sidebar({ topic, category, node, topicStatus, isCompleted, onSwitchTab 
       </Card>
 
       <Card variant="glass" padding="lg">
-        <h4 className="font-semibold text-white mb-4">Quick Actions</h4>
+        <h2 className="font-semibold text-white mb-4">Quick Actions</h2>
         <div className="space-y-2">
           {topic.resources[0] ? (
             <a href={topic.resources[0].url} target="_blank" rel="noopener noreferrer" className="block">
@@ -611,7 +666,7 @@ function Sidebar({ topic, category, node, topicStatus, isCompleted, onSwitchTab 
       </Card>
 
       <Card variant="glass" padding="lg">
-        <h4 className="font-semibold text-white mb-4">Related Topics</h4>
+        <h2 className="font-semibold text-white mb-4">Related Topics</h2>
         <div className="space-y-2 max-h-60 overflow-y-auto">
           {node.topics.filter((t: any) => t.id !== topic.id).slice(0, 5).map((related: any) => (
             <Link key={related.id} to={`/learn/${category.id}/${related.id}`} className="block p-3 rounded-xl bg-charcoal-500/30 hover:bg-charcoal-500/50 transition-colors">

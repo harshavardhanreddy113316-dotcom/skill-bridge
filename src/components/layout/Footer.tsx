@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Heart, Zap, Shield } from 'lucide-react';
 
@@ -51,7 +51,7 @@ export function Footer() {
             <ul className="space-y-3" role="list">
               {footerLinks.product.map((link) => (
                 <li key={link.name}>
-                  <Link to={link.href} className="text-charcoal-300 hover:text-electric-purple transition-colors text-sm">
+                  <Link to={link.href} className="inline-flex min-h-6 items-center text-charcoal-300 hover:text-electric-purple transition-colors text-sm">
                     {link.name}
                   </Link>
                 </li>
@@ -64,7 +64,7 @@ export function Footer() {
             <ul className="space-y-3" role="list">
               {footerLinks.tracks.map((link) => (
                 <li key={link.name}>
-                  <Link to={link.href} className="text-charcoal-300 hover:text-electric-purple transition-colors text-sm">
+                  <Link to={link.href} className="inline-flex min-h-6 items-center text-charcoal-300 hover:text-electric-purple transition-colors text-sm">
                     {link.name}
                   </Link>
                 </li>
@@ -77,7 +77,7 @@ export function Footer() {
             <ul className="space-y-3" role="list">
               {footerLinks.start.map((link) => (
                 <li key={link.name}>
-                  <Link to={link.href} className="text-charcoal-300 hover:text-electric-purple transition-colors text-sm">
+                  <Link to={link.href} className="inline-flex min-h-6 items-center text-charcoal-300 hover:text-electric-purple transition-colors text-sm">
                     {link.name}
                   </Link>
                 </li>
@@ -89,11 +89,11 @@ export function Footer() {
         <div className="mt-16 pt-8 border-t border-white/10">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <p className="text-charcoal-400 text-sm">
-              © {CURRENT_YEAR} SkillBridge. Built with{' '}
+              Â© {CURRENT_YEAR} SkillBridge. Built with{' '}
               <Heart className="inline w-4 h-4 text-red-500" aria-hidden="true" />
               {' '}for learners everywhere.
             </p>
-            <div className="flex items-center gap-6 text-sm text-charcoal-400">
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-charcoal-400">
               <div className="flex items-center gap-2">
                 <Shield className="w-4 h-4 text-emerald-400" />
                 <span>Your data stays local</span>
@@ -104,7 +104,7 @@ export function Footer() {
               </div>
               <div className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-electric-purple" />
-                <span>Free resources first</span>
+                <span>Curated external resources</span>
               </div>
             </div>
           </div>

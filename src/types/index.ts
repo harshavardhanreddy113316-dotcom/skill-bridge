@@ -159,6 +159,7 @@ export interface UserProgress {
   skillId: SkillCategory;
   roadmapNodes: Record<string, NodeStatus>;
   topics: Record<string, TopicStatus>;
+  topicUpdatedAt: Record<string, string>;
   completedTopics: string[];
   inProgressTopics: string[];
   bookmarkedResources: string[];
